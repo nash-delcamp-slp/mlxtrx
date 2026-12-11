@@ -1,3 +1,18 @@
+# mlxtrx 0.3.1
+
+* Columns of the data frames mlxtrx returns (`runs_data()`, `run_status()`,
+  the `check_*()` functions, `get_run_files()`, `finalize_runs()`,
+  `archive_run()`, `verify_archive()` and `restore_run()`) have a `label`
+  attribute, which RStudio's `View()` shows under the column name.
+* `runs_data(include_summary = TRUE)` gains `condition_number`, the ratio of
+  the largest to the smallest eigenvalue of the correlation matrix of the
+  estimates, as Monolix reports it in `summary.txt`.
+* `eigenvalue_max` is the largest eigenvalue. It was the condition number
+  whenever the smallest eigenvalue was below 1, because the three numbers on
+  Monolix's eigenvalue line were read as a list rather than by position.
+  Runs recorded before this version keep the values stored when they were
+  recorded, and have no `condition_number`.
+
 # mlxtrx 0.3.0
 
 ## Tool runs
