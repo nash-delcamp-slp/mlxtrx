@@ -113,11 +113,12 @@ store's folder. By default it restores the project and outputs and leaves out
 the model and data (`model = FALSE`, `data = FALSE`), since those are often
 shared files maintained elsewhere; for each one left out it says whether the
 file now at its original path matches the archived copy. `config = TRUE` adds
-the `config` file and the run's `config.ini`. Files with an absolute path
-outside the store's folder go under `to/_absolute/`; the project file is not
-rewritten, so it still points at the original location, and a warning names
-each such file and its restored copy. Nothing is written if any target file
-already exists or any archived copy fails its hash check. Called
+the `config` file and the run's `config.ini` copy, as `config-<run_id>.ini`.
+Files with an absolute path outside the store's folder go under
+`to/_absolute/`; the project file is not rewritten, so it still points at the
+original location, and a warning names each such file and its restored copy.
+Nothing is written if any target file already exists or any archived copy
+fails its hash check. Called
 interactively without any of these arguments, it shows a menu of the groups
 with their file counts and sizes, the defaults marked `(default)`.
 `retrieve_file()` writes one archived file. If the archive folder has moved,

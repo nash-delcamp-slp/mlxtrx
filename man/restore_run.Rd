@@ -67,7 +67,8 @@ with an absolute path (outside the store's folder) goes under
 \verb{_absolute/C/data/pk.csv}); the project file is not rewritten, so it
 still references the original path, and a warning names each such file
 and where its archived copy was written. The \code{config.ini} copy goes to
-\verb{<to>/config.ini}.
+\verb{<to>/config-<run_id>.ini}, so the copies of several runs restored into
+one folder sit side by side even when their content differs.
 
 Before anything is written, every chosen object is checked against its
 recorded SHA-256 and every target path is checked: \code{to} may exist, and a

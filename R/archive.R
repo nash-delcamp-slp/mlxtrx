@@ -400,7 +400,8 @@ archive_put <- function(path, sha256, archive) {
 #' `_absolute/C/data/pk.csv`); the project file is not rewritten, so it
 #' still references the original path, and a warning names each such file
 #' and where its archived copy was written. The `config.ini` copy goes to
-#' `<to>/config.ini`.
+#' `<to>/config-<run_id>.ini`, so the copies of several runs restored into
+#' one folder sit side by side even when their content differs.
 #'
 #' Before anything is written, every chosen object is checked against its
 #' recorded SHA-256 and every target path is checked: `to` may exist, and a
@@ -671,7 +672,7 @@ restore_manifest_files <- function(run_id, store, archive = NULL) {
       stop("Unknown io_type in ", manifest_path, ": ", f$io_type, call. = FALSE)
     )
     target <- if (identical(f$io_type, "config_ini")) {
-      "config.ini"
+      paste0("config-", run_id, ".ini")
     } else {
       restore_target(f$path)
     }
