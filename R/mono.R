@@ -1,21 +1,28 @@
 #' Submit Monolix, PKanalix and Simulx jobs to grid and record runs in the run store
 #'
-#' Executes one or more commands that submit Monolix, PKanalix or Simulx jobs
-#' to the grid and records each run in the run store. `pk()` and `sim()` call
-#' `mono()` with the PKanalix and Simulx commands.
+#' `mono()` is the Monolix entry point: it submits Monolix projects
+#' (`.mlxtran`) and records each run in the run store. `pk()` and `sim()` run
+#' PKanalix (`.pkx`) and Simulx (`.smlx`) projects the same way. They call
+#' `mono()` with the PKanalix or Simulx command and pass it only `path`,
+#' `thread`, `mode`, `cmd`, `store` and `require_charts_data`.
 #'
-#' @param path Character vector. Paths to existing Monolix (`.mlxtran`),
-#'   PKanalix (`.pkx`) or Simulx (`.smlx`) project files.
-#' @param output_dir Character vector or `NULL`. Directory for
-#'   output files relative to the project path.
-#'   Passed as `--output-dir` argument to the Monolix command.
-#'   If `NULL` (default), Monolix uses the export path from the project file.
+#' @param path Character vector. Paths to existing project files: Monolix
+#'   (`.mlxtran`) for `mono()`, PKanalix (`.pkx`) for `pk()` and Simulx
+#'   (`.smlx`) for `sim()`.
+#' @param output_dir Character vector or `NULL`. Monolix option: directory for
+#'   output files, passed as the `--output-dir` argument to the Monolix
+#'   command. A relative directory is resolved against the folder of the
+#'   project file. If `NULL` (default), Monolix uses the export path from the
+#'   project file. PKanalix and Simulx 2024R1 reject `--output-dir`, so
+#'   `pk()` and `sim()` have no such argument.
 #'   Should be same length as `path`, length 1, or `NULL`.
 #' @param thread Integer vector or `NULL`. Number of threads.
 #'   Passed as `--thread` argument to the command.
 #'   Should be same length as `path`, length 1, or `NULL`.
-#' @param tool Character vector or `NULL`. Monolix tool to launch, passed as
-#'   the `--tool` argument to the Monolix command (Monolix 2024R1 only):
+#' @param tool Character vector or `NULL`. Monolix option: the tool to launch,
+#'   passed as the `--tool` argument to the Monolix command (Monolix 2024R1
+#'   only). PKanalix and Simulx 2024R1 reject `--tool`, so `pk()` and `sim()`
+#'   have no such argument. The values are:
 #'   * `"assessment"`: convergence assessment.
 #'   * `"bootstrap"`: bootstrap. It needs the project's estimation results;
 #'     without them Monolix exits with status 0 and writes no bootstrap
@@ -27,23 +34,22 @@
 #'   status 134) for `"convergenceAssessment"`, the value listed in its
 #'   [command-line documentation](https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line),
 #'   and for `"monolix"`; `mono()` rejects both before launching anything.
-#'   Applies only to Monolix projects.
 #'   Should be same length as `path`, length 1, or `NULL`.
 #' @param mode Character vector or `NULL`. Console mode
 #'   (`"none"`, `"basic"`, or `"complete"`).
 #'   Passed as `--mode` argument to the command.
 #'   If `NULL` (default), the command uses `"basic"`.
 #'   Should be same length as `path`, length 1, or `NULL`.
-#' @param config Character vector or `NULL`. Path to a config file with
-#'   settings for `tool`, in a `[modelBuilding]`, `[assessment]` or
+#' @param config Character vector or `NULL`. Monolix option: path to a config
+#'   file with settings for `tool`, in a `[modelBuilding]`, `[assessment]` or
 #'   `[bootstrap]` block. Settings the file leaves out keep the values saved
 #'   in the project, or the Monolix defaults. A relative path is read from
 #'   the working directory, or next to the project file when it is not
 #'   found there.
 #'   Passed as an absolute path in the `--config` argument to the Monolix
-#'   command, and recorded as an
-#'   input of the run (role `"config"`) so a later edit shows as a changed
-#'   input.
+#'   command, and recorded as an input of the run (role `"config"`) so a later
+#'   edit shows as a changed input. PKanalix and Simulx 2024R1 reject
+#'   `--config`, so `pk()` and `sim()` have no such argument.
 #'   Should be same length as `path`, length 1, or `NULL`.
 #' @param cmd Character vector. The command to execute. Must be
 #'   identifiable by `Sys.which()` and contain "mono", "pk" or "sim" in the
@@ -74,6 +80,16 @@
 #'   \item Writes `run.json` straight away: the records above, the command,
 #'     job ID, software version, submission time and output, user and host
 #' }
+#'
+#' A Monolix run with `tool` records only its tool folder (`Assessment/`,
+#' `Bootstrap/` or `ModelBuilding/` under the output directory) as its
+#' outputs. It succeeds when the tool's results file is written
+#' (`Assessment/assessment.txt`, `Bootstrap/populationSummary.txt` or
+#' `ModelBuilding/modelBuilding.txt`). The estimation runs inside a tool
+#' run (a bootstrap's replicates, a model-building candidate) stay files of
+#' that one run and are not runs of their own. [run_status()] and
+#' [runs_data()] judge each model and tool by its own latest run, so a tool
+#' run never hides the model's estimation run.
 #'
 #' Each run also keeps a copy of the tool's user preferences file
 #' (`config.ini`) as `<run folder>/config.ini`, taken just before the job is

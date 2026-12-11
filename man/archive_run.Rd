@@ -2,7 +2,7 @@
 % Please edit documentation in R/archive.R
 \name{archive_run}
 \alias{archive_run}
-\title{Archive the latest run of a model}
+\title{Archive the latest run of each model and tool}
 \usage{
 archive_run(
   path,
@@ -29,9 +29,11 @@ Simulx), \code{run_id}, \code{n_files} (files in the manifest), \code{n_new}
 counted) and \code{bytes_new} (their total size in bytes).
 }
 \description{
-Keeps an exact copy of each model's latest runs so they can be checked and
-brought back later, while the live project folder stays usable: nothing in
-it is changed, moved or locked.
+Keeps an exact copy of the latest run of each model and tool (an
+estimation, an assessment, a bootstrap or a model-building run) so it can
+be checked and brought back later, while the live project folder stays
+usable: nothing in it is changed, moved or locked. Archiving a bootstrap
+also archives its model's estimation run.
 }
 \details{
 Which runs: the latest run of each row (model and tool) \code{\link[=run_status]{run_status()}}

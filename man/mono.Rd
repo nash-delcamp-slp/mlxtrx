@@ -37,21 +37,26 @@ sim(
 )
 }
 \arguments{
-\item{path}{Character vector. Paths to existing Monolix (\code{.mlxtran}),
-PKanalix (\code{.pkx}) or Simulx (\code{.smlx}) project files.}
+\item{path}{Character vector. Paths to existing project files: Monolix
+(\code{.mlxtran}) for \code{mono()}, PKanalix (\code{.pkx}) for \code{pk()} and Simulx
+(\code{.smlx}) for \code{sim()}.}
 
-\item{output_dir}{Character vector or \code{NULL}. Directory for
-output files relative to the project path.
-Passed as \code{--output-dir} argument to the Monolix command.
-If \code{NULL} (default), Monolix uses the export path from the project file.
+\item{output_dir}{Character vector or \code{NULL}. Monolix option: directory for
+output files, passed as the \code{--output-dir} argument to the Monolix
+command. A relative directory is resolved against the folder of the
+project file. If \code{NULL} (default), Monolix uses the export path from the
+project file. PKanalix and Simulx 2024R1 reject \code{--output-dir}, so
+\code{pk()} and \code{sim()} have no such argument.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
 \item{thread}{Integer vector or \code{NULL}. Number of threads.
 Passed as \code{--thread} argument to the command.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
-\item{tool}{Character vector or \code{NULL}. Monolix tool to launch, passed as
-the \code{--tool} argument to the Monolix command (Monolix 2024R1 only):
+\item{tool}{Character vector or \code{NULL}. Monolix option: the tool to launch,
+passed as the \code{--tool} argument to the Monolix command (Monolix 2024R1
+only). PKanalix and Simulx 2024R1 reject \code{--tool}, so \code{pk()} and \code{sim()}
+have no such argument. The values are:
 \itemize{
 \item \code{"assessment"}: convergence assessment.
 \item \code{"bootstrap"}: bootstrap. It needs the project's estimation results;
@@ -65,7 +70,6 @@ Monolix 2024R1 stops with "not a valid monolix perspective" (exit
 status 134) for \code{"convergenceAssessment"}, the value listed in its
 \href{https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line}{command-line documentation},
 and for \code{"monolix"}; \code{mono()} rejects both before launching anything.
-Applies only to Monolix projects.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
 \item{mode}{Character vector or \code{NULL}. Console mode
@@ -74,16 +78,16 @@ Passed as \code{--mode} argument to the command.
 If \code{NULL} (default), the command uses \code{"basic"}.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
-\item{config}{Character vector or \code{NULL}. Path to a config file with
-settings for \code{tool}, in a \verb{[modelBuilding]}, \verb{[assessment]} or
+\item{config}{Character vector or \code{NULL}. Monolix option: path to a config
+file with settings for \code{tool}, in a \verb{[modelBuilding]}, \verb{[assessment]} or
 \verb{[bootstrap]} block. Settings the file leaves out keep the values saved
 in the project, or the Monolix defaults. A relative path is read from
 the working directory, or next to the project file when it is not
 found there.
 Passed as an absolute path in the \code{--config} argument to the Monolix
-command, and recorded as an
-input of the run (role \code{"config"}) so a later edit shows as a changed
-input.
+command, and recorded as an input of the run (role \code{"config"}) so a later
+edit shows as a changed input. PKanalix and Simulx 2024R1 reject
+\code{--config}, so \code{pk()} and \code{sim()} have no such argument.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
 \item{cmd}{Character vector. The command to execute. Must be
@@ -108,9 +112,11 @@ PKanalix, \code{exportVPCSimulations=true} (see \code{\link[=check_config_ini]{c
 Character vector. The run IDs of all jobs, in the order of \code{path}.
 }
 \description{
-Executes one or more commands that submit Monolix, PKanalix or Simulx jobs
-to the grid and records each run in the run store. \code{pk()} and \code{sim()} call
-\code{mono()} with the PKanalix and Simulx commands.
+\code{mono()} is the Monolix entry point: it submits Monolix projects
+(\code{.mlxtran}) and records each run in the run store. \code{pk()} and \code{sim()} run
+PKanalix (\code{.pkx}) and Simulx (\code{.smlx}) projects the same way. They call
+\code{mono()} with the PKanalix or Simulx command and pass it only \code{path},
+\code{thread}, \code{mode}, \code{cmd}, \code{store} and \code{require_charts_data}.
 }
 \details{
 Jobs are submitted one at a time. For each job, this function:
@@ -123,6 +129,16 @@ submission output
 \item Writes \code{run.json} straight away: the records above, the command,
 job ID, software version, submission time and output, user and host
 }
+
+A Monolix run with \code{tool} records only its tool folder (\verb{Assessment/},
+\verb{Bootstrap/} or \verb{ModelBuilding/} under the output directory) as its
+outputs. It succeeds when the tool's results file is written
+(\code{Assessment/assessment.txt}, \code{Bootstrap/populationSummary.txt} or
+\code{ModelBuilding/modelBuilding.txt}). The estimation runs inside a tool
+run (a bootstrap's replicates, a model-building candidate) stay files of
+that one run and are not runs of their own. \code{\link[=run_status]{run_status()}} and
+\code{\link[=runs_data]{runs_data()}} judge each model and tool by its own latest run, so a tool
+run never hides the model's estimation run.
 
 Each run also keeps a copy of the tool's user preferences file
 (\code{config.ini}) as \verb{<run folder>/config.ini}, taken just before the job is

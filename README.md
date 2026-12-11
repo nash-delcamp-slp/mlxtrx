@@ -88,8 +88,10 @@ archive_run("base/run3.mlxtran")
 run_status("base")$archived
 ```
 
-`archive_run()` keeps an exact copy of a model's latest run: the project file,
-its inputs, its outputs and the run's `config.ini` copy. Each file is stored
+`archive_run()` keeps an exact copy of the latest run of each model and tool
+(estimation, assessment, bootstrap or model building): the project file, its
+inputs, its outputs and the run's `config.ini` copy. Archiving a bootstrap
+also archives its model's estimation run. Each file is stored
 once under its SHA-256 in `<store>/objects` (set `options(mlxtrx.archive = )`
 for another folder), so a data set shared by several runs is stored once.
 The run must be `clean` or `clean_late`. The project folder is not touched
@@ -117,8 +119,10 @@ the `config` file and the run's `config.ini` copy, as `config-<run_id>.ini`.
 Files with an absolute path outside the store's folder go under
 `to/_absolute/`; the project file is not rewritten, so it still points at the
 original location, and a warning names each such file and its restored copy.
-Nothing is written if any target file already exists or any archived copy
-fails its hash check. Called
+A file already under `to` with the archived content is left as it is
+(`already_present`), so an estimation and its bootstrap restore into one
+folder; a file there with other content, or an archived copy that fails its
+hash check, stops the restore before anything is written. Called
 interactively without any of these arguments, it shows a menu of the groups
 with their file counts and sizes, the defaults marked `(default)`.
 `retrieve_file()` writes one archived file. If the archive folder has moved,
