@@ -220,6 +220,7 @@ MonolixHandler <- R6::R6Class(
               fisher_matrix_estimation = FALSE,
               eigenvalue_min = NA_real_,
               eigenvalue_max = NA_real_,
+              condition_number = NA_real_,
               ofv = NA_real_,
               aic = NA_real_,
               bicc = NA_real_,
@@ -271,9 +272,12 @@ MonolixHandler <- R6::R6Class(
                 eigen_text,
                 "[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?"
               )[[1]])
-              if (length(eigen_numbers) >= 1) {
-                summary_data$summary_stats$eigenvalue_min <- min(eigen_numbers)
-                summary_data$summary_stats$eigenvalue_max <- max(eigen_numbers)
+              # Monolix writes min, max and max/min, in that order, under a
+              # "min max max/min" header line.
+              if (length(eigen_numbers) >= 3) {
+                summary_data$summary_stats$eigenvalue_min <- eigen_numbers[[1]]
+                summary_data$summary_stats$eigenvalue_max <- eigen_numbers[[2]]
+                summary_data$summary_stats$condition_number <- eigen_numbers[[3]]
               }
             }
           }

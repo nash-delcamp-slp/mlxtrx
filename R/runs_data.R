@@ -36,7 +36,9 @@
 #'   `sha256`.
 #'   When `include_summary = TRUE`, additionally contains the run statistics:
 #'   for Monolix, those of summary.txt and one `n_obs_<type>` column per
-#'   observation type; for PKanalix, `tasks` (the tasks with results, e.g.
+#'   observation type, with `eigenvalue_min`, `eigenvalue_max` and
+#'   `condition_number` (their ratio, as Monolix reports it) from the
+#'   correlation matrix of the estimates when standard errors were estimated; for PKanalix, `tasks` (the tasks with results, e.g.
 #'   `"nca,ca,be"`), `n_individuals`, the compartmental analysis criteria
 #'   `ofv` (-2LL), `aic`, `bic` and `ca_cost`, and per bioequivalence
 #'   parameter the columns `be_<parameter>_ratio`, `be_<parameter>_ci_lower`,
@@ -129,6 +131,7 @@ runs_data <- function(
     "fisher_matrix_estimation",
     "eigenvalue_min",
     "eigenvalue_max",
+    "condition_number",
     "ofv",
     "aic",
     "bicc",

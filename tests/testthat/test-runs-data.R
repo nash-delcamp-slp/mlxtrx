@@ -21,6 +21,8 @@ test_that("include_summary adds summary stats and n_obs_ columns", {
   s <- local_theoph_store(list(list(id = "r1")))
   d <- runs_data(s$store, include_summary = TRUE)
   expect_equal(d$ofv, 300.5)
+  expect_equal(d$eigenvalue_max, 5)
+  expect_equal(d$condition_number, 500)
   expect_equal(d$n_obs_CONC, 132L)
   expect_equal(d$n_individuals, 12L)
 })

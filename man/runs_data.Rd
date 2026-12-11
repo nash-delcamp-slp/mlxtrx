@@ -50,7 +50,9 @@ output file with \code{io_type}, \code{file_name}, \code{file_path}, \code{file_
 \code{sha256}.
 When \code{include_summary = TRUE}, additionally contains the run statistics:
 for Monolix, those of summary.txt and one \verb{n_obs_<type>} column per
-observation type; for PKanalix, \code{tasks} (the tasks with results, e.g.
+observation type, with \code{eigenvalue_min}, \code{eigenvalue_max} and
+\code{condition_number} (their ratio, as Monolix reports it) from the
+correlation matrix of the estimates when standard errors were estimated; for PKanalix, \code{tasks} (the tasks with results, e.g.
 \code{"nca,ca,be"}), \code{n_individuals}, the compartmental analysis criteria
 \code{ofv} (-2LL), \code{aic}, \code{bic} and \code{ca_cost}, and per bioequivalence
 parameter the columns \verb{be_<parameter>_ratio}, \verb{be_<parameter>_ci_lower},
