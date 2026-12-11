@@ -1,14 +1,16 @@
 # Records what a finished run produced into a completion folder of the run:
 # outputs.json, summary.json (when the handler's result files parse) and,
 # last, done.json. done.json holds the software version stated in the
-# outputs' summary.txt header, when one is found. Outputs are read from the output directory saved in
-# run.json at launch. Only result files that are recorded outputs and are not
-# flagged are parsed. Returns "recorded", or "claimed_elsewhere" when another
-# process holds the completion claim (nothing is written then). `late` marks
-# a recording made by someone other than the launching session; a retry is
-# always late. `until` is the submission time of a later run of the same
-# project or into the same output directory: outputs written at or after it
-# may be that run's, so they are flagged.
+# outputs' summary.txt header, when one is found. Outputs are read from the
+# output directory saved in run.json at launch (see run_output_files()). Only
+# result files that are recorded outputs and are not flagged are parsed; for
+# a Monolix tool run (`settings$tool`) that is the tool's results file.
+# Returns "recorded", or "claimed_elsewhere" when another process holds the
+# completion claim (nothing is written then). `late` marks a recording made
+# by someone other than the launching session; a retry is always late.
+# `until` is the submission time of a later run that may write the same
+# files (see next_submission()): outputs written at or after it may be that
+# run's, so they are flagged.
 record_completion <- function(
   run_dir,
   store,
@@ -37,6 +39,7 @@ record_completion <- function(
   }
   handler <- get_file_handler(tools::file_ext(project_path))
   output_dir <- path_from_record(run$output_dir, root)
+  tool <- run$settings$tool
 
   # Everything above can fail on a malformed run.json; the claim comes after
   # it so such a failure leaves no completion folder.
@@ -46,13 +49,7 @@ record_completion <- function(
     return("claimed_elsewhere")
   }
 
-  files <- list.files(
-    output_dir,
-    recursive = TRUE,
-    full.names = TRUE,
-    all.files = TRUE,
-    no.. = TRUE
-  )
+  files <- run_output_files(output_dir, tool)
   listed_mtimes <- file.info(files)$mtime
   files <- files[!is.na(listed_mtimes) & listed_mtimes >= submitted_at]
   outputs <- lapply(files, file_record, root = root)
@@ -68,9 +65,13 @@ record_completion <- function(
     flagged <- union(flagged, files[mtimes >= until])
   }
 
-  result_files <- handler$result_files(output_dir, setdiff(files, flagged))
+  result_files <- handler$result_files(
+    output_dir,
+    setdiff(files, flagged),
+    tool = tool
+  )
   if (length(result_files) > 0L) {
-    parsed <- handler$parse_results(result_files)
+    parsed <- handler$parse_results(result_files, tool = tool)
     if (!is.null(parsed)) {
       parsed$summary_extracted_at <- format_utc(Sys.time())
       store_write_json(parsed, file.path(completion_dir, "summary.json"))
@@ -89,6 +90,28 @@ record_completion <- function(
   done$software_version <- output_software_version(setdiff(files, flagged))
   store_write_json(done, file.path(completion_dir, "done.json"))
   "recorded"
+}
+
+# Files under `output_dir` that a run with `tool` may have written: for a
+# Monolix tool run, the files of its tool folder (`Assessment/`,
+# `Bootstrap/` or `ModelBuilding/`); otherwise every file outside the tool
+# folders, so an estimation run does not take a tool run's files.
+run_output_files <- function(output_dir, tool = NULL) {
+  folder <- if (is.null(tool)) NA_character_ else tool_folder(tool)
+  rel <- list.files(
+    output_dir,
+    recursive = TRUE,
+    all.files = TRUE,
+    no.. = TRUE
+  )
+  in_folder <- grepl("/", rel, fixed = TRUE)
+  top <- sub("/.*", "", rel)
+  keep <- if (is.na(folder)) {
+    !(in_folder & top %in% monolix_tools()$folder)
+  } else {
+    in_folder & top == folder
+  }
+  file.path(output_dir, rel[keep])
 }
 
 # Outputs written more than `tolerance` seconds after the median output mtime.
