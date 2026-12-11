@@ -11,7 +11,7 @@ data."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@ data."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Extract data about executed Monolix runs</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.2.1/R/runs_data.R" class="external-link"><code>R/runs_data.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/runs_data.R" class="external-link"><code>R/runs_data.R</code></a></small>
       <div class="d-none name"><code>runs_data.Rd</code></div>
     </div>
 
@@ -76,7 +76,8 @@ incomplete or <code>"no_results"</code> runs). Default is <code>FALSE</code>.</p
 
 <dt id="arg-latest-only">latest_only<a class="anchor" aria-label="anchor" href="#arg-latest-only"></a></dt>
 <dd><p>Logical scalar. Whether to return only the latest run
-(by <code>submitted_at</code>) for each project file. Default is <code>FALSE</code>.</p></dd>
+(by <code>submitted_at</code>) for each project file and tool, so a model's
+estimation run and its tool runs are all kept. Default is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-include-summary">include_summary<a class="anchor" aria-label="anchor" href="#arg-include-summary"></a></dt>
@@ -112,7 +113,14 @@ parameter the columns <code>be_&lt;parameter&gt;_ratio</code>, <code>be_&lt;para
 <code>be_&lt;parameter&gt;_ci_upper</code> and <code>be_&lt;parameter&gt;_bioequivalent</code> (logical).
 A run with more than one formulation gets
 <code>be_&lt;formulation&gt;_&lt;parameter&gt;_...</code> columns. For Simulx, <code>tasks</code>
-(<code>"simulation"</code>, <code>"simulation,endpoint"</code>). Columns of the other tools
+(<code>"simulation"</code>, <code>"simulation,endpoint"</code>). For Monolix tool runs
+(<code>tool</code> is <code>"assessment"</code>, <code>"bootstrap"</code> or <code>"modelBuilding"</code>), <code>n_runs</code>
+is the number of runs inside the tool run (assessment runs, bootstrap
+replicates, model-building candidates), and for model building <code>ofv</code>
+(-2LL) and <code>bicc</code> are those of the candidate with the lowest BICc (<code>NA</code>
+when Monolix reports no finite BICc, e.g. <code>nan</code> for some categorical and
+time-to-event models).
+<code>n_runs</code> is <code>NA</code> for estimation runs and the other tools. Columns of the other tools
 are <code>NA</code>. Characters in <code>&lt;type&gt;</code>, <code>&lt;parameter&gt;</code> and <code>&lt;formulation&gt;</code>
 other than letters, digits and <code>_</code> are replaced by <code>_</code>, so <code>"obsid 1"</code>
 gives <code>n_obs_obsid_1</code>.

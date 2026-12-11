@@ -3,7 +3,9 @@
 Validates that all project files in a directory have successful run
 records. A successful run is one whose latest run (by `submitted_at`)
 has a completion timestamp and, for Monolix, PKanalix and Simulx
-projects, parsed results.
+projects, parsed results. Each project file has an estimation row
+(`tool` NA) plus one row per Monolix tool it has run, each judged by its
+own latest run.
 
 ## Usage
 
@@ -39,6 +41,10 @@ check_completion_status(
 A data frame with columns:
 
 - `project_file` (character): Full path to the project file
+
+- `tool` (character): The Monolix tool of the row's runs
+  (`"assessment"`, `"bootstrap"` or `"modelBuilding"`); NA for the
+  estimation row and for PKanalix and Simulx projects
 
 - `has_run` (logical): Whether any run record exists for this file
 

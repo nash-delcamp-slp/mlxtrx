@@ -130,7 +130,7 @@ directory.
 
 #### Usage
 
-    FileHandler$result_files(output_dir, files = NULL)
+    FileHandler$result_files(output_dir, files = NULL, tool = NULL)
 
 #### Arguments
 
@@ -142,6 +142,10 @@ directory.
 
   Character vector of candidate file paths, such as the recorded outputs
   of a run. `NULL` (default) looks in `output_dir`.
+
+- `tool`:
+
+  Monolix tool the run launched, or `NULL`; ignored here
 
 #### Returns
 
@@ -156,13 +160,17 @@ Parse result files into the content of `summary.json`
 
 #### Usage
 
-    FileHandler$parse_results(files)
+    FileHandler$parse_results(files, tool = NULL)
 
 #### Arguments
 
 - `files`:
 
   Result files to parse, as returned by `result_files()`
+
+- `tool`:
+
+  Monolix tool the run launched, or `NULL`; ignored here
 
 #### Returns
 

@@ -15,7 +15,7 @@ Submit Monolix, PKanalix and Simulx projects and record each run.
 One condition per model, as a data frame or a printed report.
 
 - [`run_status()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/run_status.md)
-  : Report one condition per model
+  : Report one condition per model and tool
 - [`print_report_summary()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/print_report_summary.md)
   : Print a run status report
 
@@ -50,7 +50,7 @@ Recorded runs, their files and statistics as data frames.
 Exact copies of key runs, kept in a content-addressed archive.
 
 - [`archive_run()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/archive_run.md)
-  : Archive the latest run of a model
+  : Archive the latest run of each model and tool
 - [`verify_archive()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/verify_archive.md)
   : Check archived copies against their hashes
 - [`restore_run()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/restore_run.md)

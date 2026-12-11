@@ -69,7 +69,7 @@ and `Endpoints/`
 
 #### Usage
 
-    SimulxHandler$result_files(output_dir, files = NULL)
+    SimulxHandler$result_files(output_dir, files = NULL, tool = NULL)
 
 #### Arguments
 
@@ -81,6 +81,10 @@ and `Endpoints/`
 
   Character vector of candidate file paths, such as the recorded outputs
   of a run. `NULL` (default) looks in `output_dir`.
+
+- `tool`:
+
+  Not used; accepted for the interface of `MonolixHandler`
 
 #### Returns
 
@@ -96,13 +100,17 @@ with results
 
 #### Usage
 
-    SimulxHandler$parse_results(files)
+    SimulxHandler$parse_results(files, tool = NULL)
 
 #### Arguments
 
 - `files`:
 
   Result files, as returned by `result_files()`
+
+- `tool`:
+
+  Not used; accepted for the interface of `MonolixHandler`
 
 #### Returns
 

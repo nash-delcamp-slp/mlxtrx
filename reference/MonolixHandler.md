@@ -13,6 +13,10 @@ Monolix file handler
 
 ### Public methods
 
+- [`MonolixHandler$result_files()`](#method-MonolixHandler-result_files)
+
+- [`MonolixHandler$parse_results()`](#method-MonolixHandler-parse_results)
+
 - [`MonolixHandler$parse_file()`](#method-MonolixHandler-parse_file)
 
 - [`MonolixHandler$get_input_files()`](#method-MonolixHandler-get_input_files)
@@ -28,8 +32,63 @@ Monolix file handler
 Inherited methods
 
 - [`mlxtrx::FileHandler$can_monitor()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/FileHandler.html#method-can_monitor)
-- [`mlxtrx::FileHandler$parse_results()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/FileHandler.html#method-parse_results)
-- [`mlxtrx::FileHandler$result_files()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/FileHandler.html#method-result_files)
+
+------------------------------------------------------------------------
+
+### Method `result_files()`
+
+Result files of a run into `output_dir`: the files this handler parses
+into `summary.json`. Without a tool this is `summary.txt` in the output
+directory; with a tool it is the tool's results file (see
+`monolix_tools()`).
+
+#### Usage
+
+    MonolixHandler$result_files(output_dir, files = NULL, tool = NULL)
+
+#### Arguments
+
+- `output_dir`:
+
+  Output directory of the run
+
+- `files`:
+
+  Character vector of candidate file paths, such as the recorded outputs
+  of a run. `NULL` (default) looks in `output_dir`.
+
+- `tool`:
+
+  Monolix tool the run launched, or `NULL` or `NA` for an estimation run
+
+#### Returns
+
+The result files among `files`, or those that exist in `output_dir` when
+`files` is `NULL`
+
+------------------------------------------------------------------------
+
+### Method `parse_results()`
+
+Parse result files into the content of `summary.json`
+
+#### Usage
+
+    MonolixHandler$parse_results(files, tool = NULL)
+
+#### Arguments
+
+- `files`:
+
+  Result files to parse, as returned by `result_files()`
+
+- `tool`:
+
+  Monolix tool the run launched, or `NULL` or `NA` for an estimation run
+
+#### Returns
+
+A list, or `NULL` when nothing could be parsed
 
 ------------------------------------------------------------------------
 

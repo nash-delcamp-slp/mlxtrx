@@ -1,12 +1,12 @@
-# Report one condition per model
+# Report one condition per model and tool
 
 Tells, for each model a path covers, whether the results on disk still
-match the files that produced them. Each model is judged by its latest
-run (the run with the latest `submitted_at` for that project file,
-whatever its state), the same rule as
-[`check_completion_status()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/check_completion_status.md).
-Only file content (SHA-256) counts: a changed timestamp with the same
-content is not a change.
+match the files that produced them. Each model has an estimation row
+(`tool` NA) plus one row per Monolix tool (`mono(tool = )`) it has run,
+and each row is judged by its own latest run: the run of that project
+file and tool with the latest `submitted_at`, whatever its state. Only
+file content (SHA-256) counts: a changed timestamp with the same content
+is not a change.
 
 ## Usage
 
@@ -31,15 +31,20 @@ run_status(path = ".", store = default_store())
 
 ## Value
 
-A data frame with one row per path and model (duplicates removed), with
-columns:
+A data frame with one row per path, model and tool (duplicates removed),
+in the order of `path`; within a path, by project file, with the
+estimation row before the tool rows. Columns:
 
 - `path` (character): The path given, absolute and normalised
 
 - `project_file` (character): Full path to the model's project file (NA
   when untracked)
 
-- `run_id` (character): The model's latest run (NA if none)
+- `tool` (character): The Monolix tool of the row's runs
+  (`"assessment"`, `"bootstrap"` or `"modelBuilding"`); NA for the
+  estimation row, for PKanalix and Simulx models, and when untracked
+
+- `run_id` (character): The row's latest run (NA if none)
 
 - `condition` (character): The most serious condition that applies
 
@@ -56,27 +61,29 @@ columns:
   recorded, `"recorded only by an older run (<run_id>)"` naming the most
   recent of them (NA if none)
 
-- `archived` (logical): Whether the latest run has been archived with
+- `archived` (logical): Whether the row's latest run has been archived
+  with
   [`archive_run()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/archive_run.md)
   (FALSE when there is no run; NA when untracked)
 
-- `submitted_at` (POSIXct): When the latest run was submitted
+- `submitted_at` (POSIXct): When the row's latest run was submitted
 
-- `completed_at` (POSIXct): When the latest run completed (NA if not
-  completed)
+- `completed_at` (POSIXct): When the row's latest run completed (NA if
+  not completed)
 
 ## Details
 
 What `path` covers:
 
 - a directory: every `.mlxtran`, `.pkx` and `.smlx` file under it,
-  recursively, one row each (as in
-  [`check_completion_status()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/check_completion_status.md));
+  recursively (as in
+  [`check_completion_status()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/check_completion_status.md)),
+  with every row of each model;
 
-- a project file: one row;
+- a project file: every row of that model;
 
-- a file recorded as an input or output of the latest run of some
-  models: one row per such model;
+- a file recorded as an input or output of the latest run of some models
+  and tools: one row per such model and tool;
 
 - any other existing file: one row with condition `"untracked"`.
 
@@ -84,7 +91,7 @@ A path that does not exist and is not recorded in the store is an error.
 
 Conditions, most serious first:
 
-1.  `"never_run"`: no run of the model is recorded.
+1.  `"never_run"`: no estimation run of the model is recorded.
 
 2.  `"untracked_results"`: results exist in the model's output folder
     but no recorded run produced them, e.g. a run from the GUI or

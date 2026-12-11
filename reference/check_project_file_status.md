@@ -1,7 +1,9 @@
 # Check project file modification status
 
 Detects project files that have been modified since their latest
-completed run (the completed run with the latest `submitted_at`).
+completed run (the completed run with the latest `submitted_at`). Each
+project file has an estimation row (`tool` NA) plus one row per Monolix
+tool it has run, each compared against its own latest completed run.
 
 ## Usage
 
@@ -37,6 +39,10 @@ check_project_file_status(
 A data frame with columns:
 
 - `project_file` (character): Full path to the project file
+
+- `tool` (character): The Monolix tool of the row's runs
+  (`"assessment"`, `"bootstrap"` or `"modelBuilding"`); NA for the
+  estimation row and for PKanalix and Simulx projects
 
 - `run_id` (character): Latest submitted completed run ID (NA if no
   completed runs)

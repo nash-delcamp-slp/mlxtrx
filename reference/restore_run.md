@@ -50,12 +50,14 @@ restore_run(
 
 ## Value
 
-Invisibly, a data frame with one row per restored file and per model or
+Invisibly, a data frame with one row per chosen file and per model or
 data file left out, with columns `group`, `path` (the file's original
-path), `restored_to` (`NA` when not restored) and `status`:
-`"restored"`, or for a model or data file left out
-`"not_restored_current_matches"`, `"not_restored_current_differs"` or
-`"not_restored_current_missing"` (no file at the original path now).
+path), `restored_to` (its path under `to`; `NA` for a file left out) and
+`status`: `"restored"`, `"already_present"` (the file under `to` already
+had the archived content and was not copied), or for a model or data
+file left out `"not_restored_current_matches"`,
+`"not_restored_current_differs"` or `"not_restored_current_missing"` (no
+file at the original path now).
 
 ## Details
 
@@ -77,12 +79,17 @@ with an absolute path (outside the store's folder) goes under
 `_absolute/C/data/pk.csv`); the project file is not rewritten, so it
 still references the original path, and a warning names each such file
 and where its archived copy was written. The `config.ini` copy goes to
-`<to>/config.ini`.
+`<to>/config-<run_id>.ini`, so the copies of several runs restored into
+one folder sit side by side even when their content differs.
 
 Before anything is written, every chosen object is checked against its
-recorded SHA-256 and every target path must be free: `to` may exist, but
-no file to restore may already be there. On any problem nothing is
-written and the error names the file.
+recorded SHA-256 and every target path is checked: `to` may exist, and a
+file already there with the archived content (same SHA-256) is left as
+it is (status `"already_present"`), so several runs of one model, such
+as an estimation and its bootstrap, can be restored into one folder. A
+file already there with other content is an error, and no file is ever
+overwritten. On any problem nothing is written and the error names the
+files.
 
 Called interactively with none of `project`, `model`, `data`, `outputs`
 and `config` given, a menu lists each group with its number of files and

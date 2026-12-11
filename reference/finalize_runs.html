@@ -6,7 +6,8 @@ run launched with the local runners monolix.sh, pkanalix.sh or
 simulx.sh had finished
 before its launch was recorded, so it is recorded straight away. Any other
 run without a job ID is recorded once its output folder holds one of its
-project type's result files (summary.txt for Monolix).
+project type's result files (summary.txt for Monolix, or the tool's
+results file for a Monolix tool run).
 If sq is missing or fails the function stops, because a running job would
 otherwise be recorded as finished."><meta property="og:description" content="Records completion, marked as recorded late, for runs that were launched but
 never recorded, for example because the R session that launched them died.
@@ -15,7 +16,8 @@ run launched with the local runners monolix.sh, pkanalix.sh or
 simulx.sh had finished
 before its launch was recorded, so it is recorded straight away. Any other
 run without a job ID is recorded once its output folder holds one of its
-project type's result files (summary.txt for Monolix).
+project type's result files (summary.txt for Monolix, or the tool's
+results file for a Monolix tool run).
 If sq is missing or fails the function stops, because a running job would
 otherwise be recorded as finished."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -25,7 +27,7 @@ otherwise be recorded as finished."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,7 +49,7 @@ otherwise be recorded as finished."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Record completion of runs whose launching session ended</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.2.1/R/finalize_runs.R" class="external-link"><code>R/finalize_runs.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/finalize_runs.R" class="external-link"><code>R/finalize_runs.R</code></a></small>
       <div class="d-none name"><code>finalize_runs.Rd</code></div>
     </div>
 
@@ -59,7 +61,8 @@ run launched with the local runners <code>monolix.sh</code>, <code>pkanalix.sh</
 <code>simulx.sh</code> had finished
 before its launch was recorded, so it is recorded straight away. Any other
 run without a job ID is recorded once its output folder holds one of its
-project type's result files (<code>summary.txt</code> for Monolix).
+project type's result files (<code>summary.txt</code> for Monolix, or the tool's
+results file for a Monolix tool run).
 If <code>sq</code> is missing or fails the function stops, because a running job would
 otherwise be recorded as finished.</p>
     </div>

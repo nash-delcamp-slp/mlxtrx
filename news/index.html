@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,9 +29,34 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.2.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="mlxtrx-030">mlxtrx 0.3.0<a class="anchor" aria-label="anchor" href="#mlxtrx-030"></a></h2>
+<div class="section level3">
+<h3 id="tool-runs-0-3-0">Tool runs<a class="anchor" aria-label="anchor" href="#tool-runs-0-3-0"></a></h3>
+<ul><li>Runs started with <code>mono(tool = )</code> are judged per model and tool. A tool run never hides the model’s estimation run, and an estimation run never hides a tool run. A run recorded with a tool Monolix 2024R1 rejects (such as <code>"convergenceAssessment"</code>) counts as an estimation run.</li>
+<li>A tool run succeeds when the tool’s results file is written (<code>Assessment/assessment.txt</code>, <code>Bootstrap/populationSummary.txt</code> or <code>ModelBuilding/modelBuilding.txt</code>), and records only its tool folder. <code><a href="../reference/runs_data.html">runs_data()</a></code> gains <code>n_runs</code>, the number of runs inside the tool run (assessment runs, bootstrap replicates, model-building candidates), and for model building <code>ofv</code> and <code>bicc</code> of the model with the lowest finite BICc (<code>NA</code> when Monolix writes <code>nan</code> for every model).</li>
+<li>
+<code><a href="../reference/run_status.html">run_status()</a></code>, <code><a href="../reference/check_completion_status.html">check_completion_status()</a></code>, <code><a href="../reference/check_project_file_status.html">check_project_file_status()</a></code> and <code><a href="../reference/archive_run.html">archive_run()</a></code> gain a <code>tool</code> column (<code>NA</code> for an estimation run and for PKanalix and Simulx).</li>
+<li>
+<code><a href="../reference/run_status.html">run_status()</a></code>, <code><a href="../reference/check_completion_status.html">check_completion_status()</a></code> and <code><a href="../reference/check_project_file_status.html">check_project_file_status()</a></code> give one row per model and tool, so a model with tool runs has more than one row.</li>
+<li>
+<code>runs_data(latest_only = TRUE)</code> keeps the latest run of each model and tool.</li>
+<li>
+<code><a href="../reference/mono.html">mono()</a></code> rejects a <code>tool</code> other than <code>"assessment"</code>, <code>"bootstrap"</code> and <code>"modelBuilding"</code> (Monolix 2024R1) before launching anything.</li>
+<li>A relative <code>output_dir</code> is resolved against the project file’s folder, also on a first run, as Monolix does.</li>
+<li>Directory scans skip the project files of the runs inside a tool run.</li>
+<li>
+<code><a href="../reference/archive_run.html">archive_run()</a></code> archives a bootstrap’s estimation run with it, and stops, naming the model, when that run is not clean.</li>
+<li>
+<code><a href="../reference/archive_run.html">archive_run()</a></code> skips a model that has no run, with a message naming it, in place of an error.</li>
+<li>
+<code><a href="../reference/restore_run.html">restore_run()</a></code> reports <code>"already_present"</code> for a file under <code>to</code> that already has the archived content and leaves it in place, so a model’s estimation and its bootstrap restore into one folder. A file with other content is still an error. The run’s <code>config.ini</code> copy is restored as <code>config-&lt;run_id&gt;.ini</code>.</li>
+<li>An estimation run recorded after a tool run of the same model started shows as <code>output_suspect</code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.1" id="mlxtrx-021">mlxtrx 0.2.1<a class="anchor" aria-label="anchor" href="#mlxtrx-021"></a></h2>
 <div class="section level3">

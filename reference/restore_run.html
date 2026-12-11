@@ -11,7 +11,7 @@ file is overwritten."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@ file is overwritten."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Restore an archived run</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.2.1/R/archive.R" class="external-link"><code>R/archive.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/archive.R" class="external-link"><code>R/archive.R</code></a></small>
       <div class="d-none name"><code>restore_run.Rd</code></div>
     </div>
 
@@ -90,10 +90,12 @@ files to restore.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Invisibly, a data frame with one row per restored file and per
+    <p>Invisibly, a data frame with one row per chosen file and per
 model or data file left out, with columns <code>group</code>, <code>path</code> (the file's
-original path), <code>restored_to</code> (<code>NA</code> when not restored) and <code>status</code>:
-<code>"restored"</code>, or for a model or data file left out
+original path), <code>restored_to</code> (its path under <code>to</code>; <code>NA</code> for a file left
+out) and <code>status</code>: <code>"restored"</code>, <code>"already_present"</code> (the file under <code>to</code>
+already had the archived content and was not copied), or for a model or
+data file left out
 <code>"not_restored_current_matches"</code>, <code>"not_restored_current_differs"</code> or
 <code>"not_restored_current_missing"</code> (no file at the original path now).</p>
     </div>
@@ -116,11 +118,16 @@ with an absolute path (outside the store's folder) goes under
 <code>_absolute/C/data/pk.csv</code>); the project file is not rewritten, so it
 still references the original path, and a warning names each such file
 and where its archived copy was written. The <code>config.ini</code> copy goes to
-<code>&lt;to&gt;/config.ini</code>.</p>
+<code>&lt;to&gt;/config-&lt;run_id&gt;.ini</code>, so the copies of several runs restored into
+one folder sit side by side even when their content differs.</p>
 <p>Before anything is written, every chosen object is checked against its
-recorded SHA-256 and every target path must be free: <code>to</code> may exist, but
-no file to restore may already be there. On any problem nothing is
-written and the error names the file.</p>
+recorded SHA-256 and every target path is checked: <code>to</code> may exist, and a
+file already there with the archived content (same SHA-256) is left as it
+is (status <code>"already_present"</code>), so several runs of one model, such as an
+estimation and its bootstrap, can be restored into one folder. A file
+already there with other content is an error, and no file is ever
+overwritten. On any problem nothing is written and the error names the
+files.</p>
 <p>Called interactively with none of <code>project</code>, <code>model</code>, <code>data</code>, <code>outputs</code>
 and <code>config</code> given, a menu lists each group with its number of files and
 size (and, for model and data, whether the current file matches), the

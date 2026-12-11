@@ -9,7 +9,7 @@ PKanalix file handler"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,7 +31,7 @@ PKanalix file handler"></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>PKanalix file handler</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.2.1/R/file_handlers.R" class="external-link"><code>R/file_handlers.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/file_handlers.R" class="external-link"><code>R/file_handlers.R</code></a></small>
       <div class="d-none name"><code>PkanalixHandler.Rd</code></div>
     </div>
 
@@ -105,7 +105,7 @@ bioequivalence ratio, its confidence interval and conclusion.</p>
 parameter tables of NCA and CA, the CA cost table and the
 bioequivalence confidence interval tables</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PkanalixHandler</span><span class="op">$</span><span class="fu">result_files</span><span class="op">(</span><span class="va">output_dir</span>, files <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PkanalixHandler</span><span class="op">$</span><span class="fu">result_files</span><span class="op">(</span><span class="va">output_dir</span>, files <span class="op">=</span> <span class="cn">NULL</span>, tool <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
@@ -117,6 +117,10 @@ bioequivalence confidence interval tables</p><div class="section">
 <dt><code>files</code></dt>
 <dd><p>Character vector of candidate file paths, such as the
 recorded outputs of a run. <code>NULL</code> (default) looks in <code>output_dir</code>.</p></dd>
+
+
+<dt><code>tool</code></dt>
+<dd><p>Not used; accepted for the interface of <code>MonolixHandler</code></p></dd>
 
 
 </dl><p></p></div>
@@ -132,13 +136,17 @@ recorded outputs of a run. <code>NULL</code> (default) looks in <code>output_dir
 <p>Parse PKanalix result files into the content of
 <code>summary.json</code></p><div class="section">
 <h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PkanalixHandler</span><span class="op">$</span><span class="fu">parse_results</span><span class="op">(</span><span class="va">files</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PkanalixHandler</span><span class="op">$</span><span class="fu">parse_results</span><span class="op">(</span><span class="va">files</span>, tool <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>files</code></dt>
 <dd><p>Result files to parse, as returned by <code>result_files()</code></p></dd>
+
+
+<dt><code>tool</code></dt>
+<dd><p>Not used; accepted for the interface of <code>MonolixHandler</code></p></dd>
 
 
 </dl><p></p></div>

@@ -81,7 +81,7 @@ interval tables
 
 #### Usage
 
-    PkanalixHandler$result_files(output_dir, files = NULL)
+    PkanalixHandler$result_files(output_dir, files = NULL, tool = NULL)
 
 #### Arguments
 
@@ -93,6 +93,10 @@ interval tables
 
   Character vector of candidate file paths, such as the recorded outputs
   of a run. `NULL` (default) looks in `output_dir`.
+
+- `tool`:
+
+  Not used; accepted for the interface of `MonolixHandler`
 
 #### Returns
 
@@ -107,13 +111,17 @@ Parse PKanalix result files into the content of `summary.json`
 
 #### Usage
 
-    PkanalixHandler$parse_results(files)
+    PkanalixHandler$parse_results(files, tool = NULL)
 
 #### Arguments
 
 - `files`:
 
   Result files to parse, as returned by `result_files()`
+
+- `tool`:
+
+  Not used; accepted for the interface of `MonolixHandler`
 
 #### Returns
 
