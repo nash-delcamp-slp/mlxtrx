@@ -21,7 +21,8 @@ execute_job(
 
 \item{thread}{Integer scalar or \code{NULL}. Number of threads used by Monolix.}
 
-\item{tool}{Character scalar or \code{NULL}. Tool to launch assessment.}
+\item{tool}{Character scalar or \code{NULL}. Monolix tool to launch (see
+\code{\link[=mono]{mono()}}).}
 
 \item{mode}{Character scalar or \code{NULL}. Console mode.}
 

@@ -1,3 +1,12 @@
+# mlxtrx 0.2.1
+
+## Documentation
+
+* `mono()` documents the `tool` values Monolix 2024R1 accepts: `"assessment"`
+  (convergence assessment), `"modelBuilding"` and `"bootstrap"`. It rejects
+  `"convergenceAssessment"`, the value in its online documentation, and
+  `"monolix"`. `config` documents the blocks a config file holds.
+
 # mlxtrx 0.2.0
 
 ## Archiving key runs
