@@ -41,5 +41,5 @@ test_that("a local simulx.sh run gets --no-gui and records inputs and tasks", {
   res <- store_read(e$store)
   expect_equal(res$runs$state, "recorded")
   expect_equal(res$summary$tasks, "simulation")
-  expect_equal(run_status(e$path, store = e$store)$condition, "clean")
+  expect_equal(unlabel(run_status(e$path, store = e$store)$condition), "clean")
 })

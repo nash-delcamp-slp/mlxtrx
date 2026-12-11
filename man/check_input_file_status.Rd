@@ -30,6 +30,7 @@ A data frame with columns:
 recorded late (NA if it was not recorded)
 \item \code{status} (character): Summary status
 }
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Detects input files that have been modified since the run began.

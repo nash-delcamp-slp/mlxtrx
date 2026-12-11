@@ -48,10 +48,10 @@ test_that("archive: every recorded file of the latest run gets an object", {
   expect_s3_class(res, "data.frame")
   expect_named(res, c("project_file", "tool", "run_id", "n_files", "n_new", "bytes_new"))
   expect_true(is.na(res$tool))
-  expect_identical(res$run_id, "r1")
-  expect_equal(res$n_files, 4L)
-  expect_equal(res$n_new, 4L)
-  expect_equal(res$bytes_new, sum(file.size(sources)))
+  expect_identical(unlabel(res$run_id), "r1")
+  expect_equal(unlabel(res$n_files), 4L)
+  expect_equal(unlabel(res$n_new), 4L)
+  expect_equal(unlabel(res$bytes_new), sum(file.size(sources)))
   expect_true(run_status(s$project, store = s$store)$archived)
 })
 
@@ -108,10 +108,10 @@ test_that("dedupe: a data file shared by two models is stored once", {
 
   first <- suppressMessages(archive_run(p$project, store = s$store))
   second <- suppressMessages(archive_run(project2, store = s$store))
-  expect_equal(first$n_new, 3L)
-  expect_equal(second$n_files, 3L)
-  expect_equal(second$n_new, 2L)
-  expect_equal(second$bytes_new, sum(file.size(c(project2, summary2))))
+  expect_equal(unlabel(first$n_new), 3L)
+  expect_equal(unlabel(second$n_files), 3L)
+  expect_equal(unlabel(second$n_new), 2L)
+  expect_equal(unlabel(second$bytes_new), sum(file.size(c(project2, summary2))))
   expect_length(object_files(s$store), 5L)
   expect_true(file.exists(archive_object_path(s$store, calculate_sha256(p$data))))
 })
@@ -158,7 +158,7 @@ test_that("a model never run is skipped with a message naming it", {
     res <- archive_run(c(s$project, never), store = s$store),
     "never\\.mlxtran has no recorded run; nothing archived for it"
   )
-  expect_identical(res$run_id, "r1")
+  expect_identical(unlabel(res$run_id), "r1")
   expect_true(file.exists(file.path(s$run_dirs[["r1"]], "archive.json")))
 
   expect_message(
@@ -178,9 +178,9 @@ test_that("idempotent: archiving again writes nothing", {
     res <- archive_run(s$project, store = s$store),
     "already archived"
   )
-  expect_equal(res$n_new, 0L)
-  expect_equal(res$bytes_new, 0)
-  expect_equal(res$n_files, 4L)
+  expect_equal(unlabel(res$n_new), 0L)
+  expect_equal(unlabel(res$bytes_new), 0)
+  expect_equal(unlabel(res$n_files), 4L)
   expect_identical(readLines(manifest), before)
   expect_identical(
     list.files(s$run_dirs[["r1"]], pattern = "archive"),
@@ -207,7 +207,7 @@ test_that("archived: FALSE before archiving, NA for untracked rows", {
   other <- file.path(s$root, "notes.txt")
   writeLines("x", other)
   res <- run_status(c(s$project, other), store = s$store)
-  expect_identical(res$archived, c(FALSE, NA))
+  expect_identical(unlabel(res$archived), c(FALSE, NA))
 })
 
 test_that("verify_archive: intact archive is all ok", {
@@ -322,16 +322,16 @@ test_that("a bootstrap output path archives the bootstrap and its estimation run
   ))
   expect_named(res, c("project_file", "tool", "run_id", "n_files", "n_new", "bytes_new"))
   expect_equal(nrow(res), 2L)
-  expect_equal(res$tool, c(NA, "bootstrap"))
-  expect_equal(res$run_id, c(est, boot))
-  expect_equal(res$project_file, rep(path_key(p), 2L))
+  expect_equal(unlabel(res$tool), c(NA, "bootstrap"))
+  expect_equal(unlabel(res$run_id), c(est, boot))
+  expect_equal(unlabel(res$project_file), rep(path_key(p), 2L))
   for (id in c(est, boot)) {
     expect_true(file.exists(file.path(e$store, "runs", id, "archive.json")), label = id)
   }
   ver <- suppressMessages(verify_archive(e$store))
   expect_setequal(unique(ver$run_id), c(est, boot))
   expect_true(all(ver$status == "ok"))
-  expect_equal(run_status(p, store = e$store)$archived, c(TRUE, TRUE))
+  expect_equal(unlabel(run_status(p, store = e$store)$archived), c(TRUE, TRUE))
 })
 
 test_that("a model with only an assessment archives the assessment run", {
@@ -343,8 +343,8 @@ test_that("a model with only an assessment archives the assessment run", {
 
   expect_no_message(res <- archive_run(p, store = e$store))
   expect_equal(nrow(res), 1L)
-  expect_equal(res$tool, "assessment")
-  expect_equal(res$run_id, runs$run_id)
+  expect_equal(unlabel(res$tool), "assessment")
+  expect_equal(unlabel(res$run_id), runs$run_id)
   expect_true(file.exists(file.path(e$store, "runs", runs$run_id, "archive.json")))
 })
 
@@ -405,16 +405,19 @@ test_that("a run with a tool Monolix rejects is hidden by a later estimation run
   project <- theoph_paths(root)$project
 
   res <- run_status(project, store = s$store)
-  expect_equal(res$tool, NA_character_)
-  expect_equal(res$run_id, "r2")
-  expect_equal(res$condition, "clean")
-  expect_equal(run_status(dirname(project), store = s$store)$run_id, "r2")
+  expect_equal(unlabel(res$tool), NA_character_)
+  expect_equal(unlabel(res$run_id), "r2")
+  expect_equal(unlabel(res$condition), "clean")
   expect_equal(
-    check_completion_status(dirname(project), store = s$store)$status,
+    unlabel(run_status(dirname(project), store = s$store)$run_id),
+    "r2"
+  )
+  expect_equal(
+    unlabel(check_completion_status(dirname(project), store = s$store)$status),
     "completed"
   )
 
   archived <- suppressMessages(archive_run(project, store = s$store))
-  expect_identical(archived$run_id, "r2")
+  expect_identical(unlabel(archived$run_id), "r2")
   expect_true(file.exists(file.path(s$run_dirs[["r2"]], "archive.json")))
 })

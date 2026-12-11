@@ -19,6 +19,7 @@ A data frame with columns: \code{run_id}, \code{io_type} (\code{"project"},
 \code{"config"}; NA for project and output rows), ordered by \code{run_id},
 \code{io_type} and \code{path}. Timestamps are in
 the session time zone. Has no rows when none of the runs have file records.
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Reads the project, input and output file records of one or more runs from

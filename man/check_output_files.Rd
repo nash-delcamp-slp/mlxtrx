@@ -38,6 +38,7 @@ recorded late
 \code{"timestamp_changed"}, \code{"suspect"}, \code{"unchanged_late"} or
 \code{"unchanged"} (see \code{\link[=check_output_file_status]{check_output_file_status()}})
 }
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Validates that the specified output files were generated from the most recent

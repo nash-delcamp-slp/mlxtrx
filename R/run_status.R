@@ -78,6 +78,7 @@
 #'     \item `completed_at` (POSIXct): When the row's latest run completed
 #'       (NA if not completed)
 #'   }
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @seealso [print_report_summary()]
 #' @export
@@ -142,7 +143,7 @@ run_status <- function(path = ".", store = default_store()) {
   archived <- !is.na(run_dir) & file.exists(file.path(run_dir, "archive.json"))
   archived[condition == "untracked"] <- NA
 
-  data.frame(
+  label_columns(data.frame(
     path = targets$path,
     project_file = targets$project_file,
     tool = targets$tool,
@@ -157,7 +158,7 @@ run_status <- function(path = ".", store = default_store()) {
     completed_at = latest$completed_at[idx],
     stringsAsFactors = FALSE,
     row.names = NULL
-  )
+  ), overrides = c(path = "Path given"))
 }
 
 # path_key() of a user-given path: absolute against the working directory,

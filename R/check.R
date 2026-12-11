@@ -28,6 +28,7 @@
 #'     \item `status` (character): Summary status ("completed",
 #'       "completed_late", "incomplete", "no_results", "no_runs")
 #'   }
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 check_completion_status <- function(
@@ -48,7 +49,7 @@ check_completion_status <- function(
   has_successful_run <- !is.na(latest$completed_at[idx]) & !no_results
   recorded_late <- latest$recorded_late[idx]
 
-  data.frame(
+  label_columns(data.frame(
     project_file = rows$project_file,
     tool = rows$tool,
     has_run = has_run,
@@ -64,7 +65,7 @@ check_completion_status <- function(
       TRUE ~ "incomplete"
     ),
     stringsAsFactors = FALSE
-  )
+  ))
 }
 
 #' Check input file modification status
@@ -93,6 +94,7 @@ check_completion_status <- function(
 #'       recorded late (NA if it was not recorded)
 #'     \item `status` (character): Summary status
 #'   }
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 check_input_file_status <- function(
@@ -116,7 +118,7 @@ check_input_file_status <- function(
     TRUE ~ "unchanged"
   )
 
-  data.frame(
+  label_columns(data.frame(
     run_id = files$run_id,
     file_path = files$path,
     file_name = files$name,
@@ -126,7 +128,7 @@ check_input_file_status <- function(
     recorded_late = files$recorded_late,
     status = status,
     stringsAsFactors = FALSE
-  )
+  ))
 }
 
 #' Check project file modification status
@@ -159,6 +161,7 @@ check_input_file_status <- function(
 #'     \item `file_exists` (logical): Whether project file still exists
 #'     \item `status` (character): Summary status
 #'   }
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 check_project_file_status <- function(
@@ -183,7 +186,7 @@ check_project_file_status <- function(
 
   results <- compare_with_disk(rows$project_file, recorded_timestamp, recorded_sha256)
 
-  data.frame(
+  label_columns(data.frame(
     project_file = rows$project_file,
     tool = rows$tool,
     run_id = run_id,
@@ -199,7 +202,7 @@ check_project_file_status <- function(
       TRUE ~ "unchanged"
     ),
     stringsAsFactors = FALSE
-  )
+  ))
 }
 
 #' Check output file integrity
@@ -232,6 +235,7 @@ check_project_file_status <- function(
 #'       late recording found it written long after the other outputs),
 #'       `"unchanged_late"` (unchanged, recorded late) or `"unchanged"`
 #'   }
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 check_output_file_status <- function(
@@ -245,7 +249,7 @@ check_output_file_status <- function(
 
   results <- compare_with_disk(files$path, files$timestamp, files$sha256)
 
-  data.frame(
+  label_columns(data.frame(
     run_id = files$run_id,
     file_path = files$path,
     file_name = files$name,
@@ -259,7 +263,7 @@ check_output_file_status <- function(
       is_late_flagged(path_key(files$path), files$late_flags)
     ),
     stringsAsFactors = FALSE
-  )
+  ))
 }
 
 #' Check specified output files alignment with latest runs
@@ -297,6 +301,7 @@ check_output_file_status <- function(
 #'       `"timestamp_changed"`, `"suspect"`, `"unchanged_late"` or
 #'       `"unchanged"` (see [check_output_file_status()])
 #'   }
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 check_output_files <- function(
@@ -329,7 +334,7 @@ check_output_files <- function(
     is_late_flagged(file_paths, latest$late_flags[idx])
   )
 
-  data.frame(
+  label_columns(data.frame(
     file_path = file_paths,
     file_name = basename(file_paths),
     run_id = run_id,
@@ -349,7 +354,7 @@ check_output_files <- function(
       TRUE ~ later_status
     ),
     stringsAsFactors = FALSE
-  )
+  ))
 }
 
 # Project files under `directory`, as path_key() paths, without the sub-run

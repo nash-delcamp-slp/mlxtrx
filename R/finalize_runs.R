@@ -30,6 +30,7 @@
 #'   `"other_user"` or `"skipped_submit_failed"` (only for runs named in
 #'   `run_id`). Recorded runs
 #'   are not listed.
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @examples
 #' \dontrun{
@@ -95,7 +96,7 @@ finalize_runs <- function(
   rownames(result) <- NULL
 
   report_finalize_counts(result)
-  result
+  label_columns(result)
 }
 
 # The action taken for one candidate run (a one-row data frame). Outputs

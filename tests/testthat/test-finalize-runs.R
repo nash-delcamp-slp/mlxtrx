@@ -26,7 +26,10 @@ test_that("an unrecorded run whose job left the queue is recorded late", {
   skip_on_os("windows")
   e <- local_finalize_env(queue = "999999")
   expect_message(res <- finalize_runs(e$store), "recorded_late")
-  expect_equal(res, data.frame(run_id = "r1", action = "recorded_late"))
+  expect_equal(
+    unlabel(res),
+    data.frame(run_id = "r1", action = "recorded_late")
+  )
   runs <- store_read(e$store)$runs
   expect_equal(runs$state, "recorded_late")
   expect_true(runs$recorded_late)
@@ -36,7 +39,7 @@ test_that("a run whose job is still queued is left alone", {
   skip_on_os("windows")
   e <- local_finalize_env(queue = c("7", "999999"))
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "still_queued")
+  expect_equal(unlabel(res$action), "still_queued")
   expect_false(dir.exists(file.path(e$run_dir, "completion")))
   expect_equal(store_read(e$store)$runs$state, "unrecorded")
 })
@@ -56,11 +59,11 @@ test_that("a run without a job ID needs summary.txt in its output dir", {
   summary <- file.path(e$out_dir, "summary.txt")
   file.rename(summary, paste0(summary, ".hidden"))
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "no_summary_yet")
+  expect_equal(unlabel(res$action), "no_summary_yet")
   expect_false(dir.exists(file.path(e$run_dir, "completion")))
   file.rename(paste0(summary, ".hidden"), summary)
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "recorded_late")
+  expect_equal(unlabel(res$action), "recorded_late")
 })
 
 test_that("a local runner's run is recorded without summary.txt", {
@@ -69,7 +72,7 @@ test_that("a local runner's run is recorded without summary.txt", {
   file.create(file.path(e$fake, "sq_fail"))
   unlink(file.path(e$out_dir, "summary.txt"))
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "recorded_late")
+  expect_equal(unlabel(res$action), "recorded_late")
   expect_equal(store_read(e$store)$runs$state, "no_results")
 })
 
@@ -78,9 +81,9 @@ test_that("a crashed completion is reported and retried on request", {
   e <- local_finalize_env(queue = "999999")
   dir.create(file.path(e$run_dir, "completion"))
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "completion_crashed")
+  expect_equal(unlabel(res$action), "completion_crashed")
   suppressMessages(res <- finalize_runs(e$store, retry_crashed = TRUE))
-  expect_equal(res$action, "recorded_late")
+  expect_equal(unlabel(res$action), "recorded_late")
   expect_true(file.exists(
     file.path(e$run_dir, "completion-2", "done.json")
   ))
@@ -116,9 +119,9 @@ test_that("a failed submission is skipped when named", {
   dir.create(file.path(e$store, "runs", "bad"))
   store_write_json(failed, file.path(e$store, "runs", "bad", "run.json"))
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$run_id, "r1")
+  expect_equal(unlabel(res$run_id), "r1")
   suppressMessages(res <- finalize_runs(e$store, run_id = "bad"))
-  expect_equal(res$action, "skipped_submit_failed")
+  expect_equal(unlabel(res$action), "skipped_submit_failed")
 })
 
 test_that("a late recording does not take a later run's outputs", {
@@ -140,7 +143,7 @@ test_that("a late recording does not take a later run's outputs", {
     file.path(e$store, "runs", "r2", "completion", "done.json")
   )
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "recorded_late")
+  expect_equal(unlabel(res$action), "recorded_late")
   expect_false(file.exists(file.path(e$run_dir, "completion", "summary.json")))
   done <- jsonlite::read_json(file.path(e$run_dir, "completion", "done.json"))
   flagged <- vapply(done$late_flags, function(x) x$path, character(1))
@@ -170,7 +173,7 @@ test_that("a later run of another project into another output dir does not flag 
     file.path(e$store, "runs", "r2", "completion", "done.json")
   )
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "recorded_late")
+  expect_equal(unlabel(res$action), "recorded_late")
   done <- jsonlite::read_json(file.path(e$run_dir, "completion", "done.json"))
   expect_length(done$late_flags, 0L)
   expect_true(file.exists(file.path(e$run_dir, "completion", "summary.json")))
@@ -196,7 +199,7 @@ test_that("a later run of the same project cuts off when its output dir is spell
     file.path(e$store, "runs", "r2", "completion", "done.json")
   )
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, "recorded_late")
+  expect_equal(unlabel(res$action), "recorded_late")
   done <- jsonlite::read_json(file.path(e$run_dir, "completion", "done.json"))
   flagged <- vapply(done$late_flags, function(x) x$path, character(1))
   expect_equal(flagged, "theoph/theoph/summary.txt")
@@ -214,7 +217,7 @@ test_that("another user's runs are left for their owner to finalize", {
       invokeRestart("muffleMessage")
     }
   )
-  expect_equal(res, data.frame(run_id = "r1", action = "other_user"))
+  expect_equal(unlabel(res), data.frame(run_id = "r1", action = "other_user"))
   expect_true(any(grepl("other_user = 1", msgs, fixed = TRUE)))
   expect_true(any(grepl("finalized by their owner: r1", msgs, fixed = TRUE)))
   expect_false(dir.exists(file.path(e$run_dir, "completion")))
@@ -256,7 +259,7 @@ test_that("a late estimation recording flags files a later tool run touched", {
   unlink(ass_json)
   store_write_json(ass_run, ass_json)
   suppressMessages(res <- finalize_runs(e$store))
-  expect_equal(res$action, c("recorded_late", "recorded_late"))
+  expect_equal(unlabel(res$action), c("recorded_late", "recorded_late"))
   late_flags <- function(id) {
     done <- jsonlite::read_json(
       file.path(e$store, "runs", id, "completion", "done.json")

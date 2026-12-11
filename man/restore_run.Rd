@@ -42,6 +42,7 @@ already had the archived content and was not copied), or for a model or
 data file left out
 \code{"not_restored_current_matches"}, \code{"not_restored_current_differs"} or
 \code{"not_restored_current_missing"} (no file at the original path now).
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Writes the archived copies of a run's files under \code{to}, recreating the

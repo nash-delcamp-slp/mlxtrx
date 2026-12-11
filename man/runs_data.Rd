@@ -72,6 +72,7 @@ other than letters, digits and \verb{_} are replaced by \verb{_}, so \code{"obsi
 gives \code{n_obs_obsid_1}.
 Timestamps are in the session time zone. Returns \code{NULL} invisibly, with a
 message, when there are no runs.
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Reads the run store for Monolix jobs that have been submitted and recorded.
