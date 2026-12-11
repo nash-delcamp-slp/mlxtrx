@@ -50,16 +50,22 @@ Should be same length as \code{path}, length 1, or \code{NULL}.}
 Passed as \code{--thread} argument to the command.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
-\item{tool}{Character vector or \code{NULL}. Monolix tool to launch:
-\code{"assessment"} (convergence assessment), \code{"modelBuilding"} or
-\code{"bootstrap"}. Passed as \code{--tool} argument to the Monolix command.
+\item{tool}{Character vector or \code{NULL}. Monolix tool to launch, passed as
+the \code{--tool} argument to the Monolix command (Monolix 2024R1 only):
+\itemize{
+\item \code{"assessment"}: convergence assessment.
+\item \code{"bootstrap"}: bootstrap. It needs the project's estimation results;
+without them Monolix exits with status 0 and writes no bootstrap
+results.
+\item \code{"modelBuilding"}: model building.
+}
+
 If \code{NULL} (default), Monolix runs the tasks saved in the project.
-Monolix 2024R1 stops with "not a valid monolix perspective" for
-\code{"convergenceAssessment"}, the value listed in its
+Monolix 2024R1 stops with "not a valid monolix perspective" (exit
+status 134) for \code{"convergenceAssessment"}, the value listed in its
 \href{https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line}{command-line documentation},
-and for \code{"monolix"}. \code{"bootstrap"} needs the project's estimation
-results: without them Monolix exits with status 0 and writes no
-bootstrap results.
+and for \code{"monolix"}; \code{mono()} rejects both before launching anything.
+Applies only to Monolix projects.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
 \item{mode}{Character vector or \code{NULL}. Console mode

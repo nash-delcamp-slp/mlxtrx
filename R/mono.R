@@ -14,16 +14,20 @@
 #' @param thread Integer vector or `NULL`. Number of threads.
 #'   Passed as `--thread` argument to the command.
 #'   Should be same length as `path`, length 1, or `NULL`.
-#' @param tool Character vector or `NULL`. Monolix tool to launch:
-#'   `"assessment"` (convergence assessment), `"modelBuilding"` or
-#'   `"bootstrap"`. Passed as `--tool` argument to the Monolix command.
+#' @param tool Character vector or `NULL`. Monolix tool to launch, passed as
+#'   the `--tool` argument to the Monolix command (Monolix 2024R1 only):
+#'   * `"assessment"`: convergence assessment.
+#'   * `"bootstrap"`: bootstrap. It needs the project's estimation results;
+#'     without them Monolix exits with status 0 and writes no bootstrap
+#'     results.
+#'   * `"modelBuilding"`: model building.
+#'
 #'   If `NULL` (default), Monolix runs the tasks saved in the project.
-#'   Monolix 2024R1 stops with "not a valid monolix perspective" for
-#'   `"convergenceAssessment"`, the value listed in its
+#'   Monolix 2024R1 stops with "not a valid monolix perspective" (exit
+#'   status 134) for `"convergenceAssessment"`, the value listed in its
 #'   [command-line documentation](https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line),
-#'   and for `"monolix"`. `"bootstrap"` needs the project's estimation
-#'   results: without them Monolix exits with status 0 and writes no
-#'   bootstrap results.
+#'   and for `"monolix"`; `mono()` rejects both before launching anything.
+#'   Applies only to Monolix projects.
 #'   Should be same length as `path`, length 1, or `NULL`.
 #' @param mode Character vector or `NULL`. Console mode
 #'   (`"none"`, `"basic"`, or `"complete"`).
@@ -148,6 +152,11 @@ mono <- function(
     all(Sys.which(cmd) != ""),
     all(grepl("mono|pk|sim", cmd, ignore.case = TRUE)),
     msg = "All `cmd` commands must be 'mono', 'pk' or 'sim' commands that can be identified by `Sys.which()`."
+  )
+
+  validate_tool(
+    if (is.null(tool)) NULL else rep_len(tool, length(path)),
+    path
   )
 
   assertthat::assert_that(
