@@ -243,6 +243,18 @@ test_that("a late estimation recording flags files a later tool run touched", {
   suppressMessages(
     ass <- mono(e$paths[1], tool = "assessment", store = e$store, require_charts_data = FALSE)
   )
+  # The fake touches state.dat milliseconds after the assessment's
+  # submitted_at, and file times come from a coarser clock than Sys.time(),
+  # so its mtime can fall just before submitted_at. The submission is moved
+  # one second earlier, still after summary.txt, so state.dat is always
+  # written after it.
+  ass_json <- file.path(e$store, "runs", ass, "run.json")
+  ass_run <- jsonlite::read_json(ass_json)
+  ass_run$submitted_at <- format_utc(
+    as.POSIXct(ass_run$submitted_at, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC") - 1
+  )
+  unlink(ass_json)
+  store_write_json(ass_run, ass_json)
   suppressMessages(res <- finalize_runs(e$store))
   expect_equal(res$action, c("recorded_late", "recorded_late"))
   late_flags <- function(id) {
