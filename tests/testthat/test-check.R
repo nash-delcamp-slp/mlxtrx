@@ -89,6 +89,29 @@ test_that("check_completion_status: no_runs for a never-run project, without wri
   expect_false(dir.exists(store))
 })
 
+test_that("directory scans leave out the project files of tool sub-runs", {
+  dir <- withr::local_tempdir()
+  make_file <- function(...) {
+    path <- file.path(dir, ...)
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    file.create(path)
+  }
+  make_file("m.mlxtran")
+  make_file("m", "ModelBuilding", "ModelBuilding_001", "ModelBuilding_001.mlxtran")
+  make_file("m", "Assessment", "Assessment_001", "Assessment_001.mlxtran")
+  make_file("other", "Assessment", "keep.mlxtran")
+
+  files <- find_project_files(dir, c("mlxtran", "pkx", "smlx"))
+  expect_equal(
+    sort(basename(files)),
+    sort(c("keep.mlxtran", "m.mlxtran"))
+  )
+
+  store <- file.path(dir, ".mlxtrx")
+  res <- check_completion_status(dir, store = store)
+  expect_equal(nrow(res), 2L)
+})
+
 test_that("check_completion_status: completed, completed_late and incomplete", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_completion_status(s$root, store = s$store)
@@ -162,4 +185,45 @@ test_that("check_output_files gives the project path of the recording run", {
   expect_equal(res$project_path[[1]], path_key(s$project))
   expect_true(is.na(res$project_path[[2]]))
   expect_equal(names(res)[match("project_path", names(res)) - 1L], "run_id")
+})
+
+# Runs mono() quietly with the fake local runner and no charts data.
+check_mono_quiet <- function(e, path, tool = NULL) {
+  suppressMessages(mono(
+    path,
+    tool = tool,
+    cmd = local_fake_monolix_sh(.env = parent.frame()),
+    store = e$store,
+    require_charts_data = FALSE
+  ))
+}
+
+test_that("completion and project-file checks give a row per model and tool", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  check_mono_quiet(e, p)
+  check_mono_quiet(e, p, "bootstrap")
+
+  res <- check_completion_status(dirname(p), store = e$store)
+  expect_equal(res$tool, c(NA, "bootstrap"))
+  expect_equal(names(res)[1:2], c("project_file", "tool"))
+  expect_equal(res$status, c("completed", "completed"))
+
+  res <- check_project_file_status(dirname(p), store = e$store)
+  expect_equal(res$tool, c(NA, "bootstrap"))
+  expect_equal(names(res)[1:2], c("project_file", "tool"))
+  expect_equal(res$status, c("unchanged", "unchanged"))
+})
+
+test_that("a tool run without results does not count for the estimation row", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  file.create(file.path(e$fake, "no_tool_results"))
+  check_mono_quiet(e, p, "bootstrap")
+
+  res <- check_completion_status(dirname(p), store = e$store)
+  expect_equal(res$tool, c(NA, "bootstrap"))
+  expect_equal(res$status, c("no_runs", "no_results"))
 })

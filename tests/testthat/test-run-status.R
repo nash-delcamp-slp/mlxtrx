@@ -233,7 +233,7 @@ test_that("read-only: no files or folders are created", {
 
 test_that("columns: names in order, also for zero rows", {
   cols <- c(
-    "path", "project_file", "run_id", "condition", "other_conditions",
+    "path", "project_file", "tool", "run_id", "condition", "other_conditions",
     "details", "archived", "submitted_at", "completed_at"
   )
   s <- local_theoph_store(list(list(id = "r1")))
@@ -290,4 +290,99 @@ test_that("project files are found whatever the case of their extension", {
   one <- run_status(upper, store = s$store)
   expect_equal(one$project_file, path_key(upper))
   expect_false(identical(one$condition, "untracked"))
+})
+
+# Runs mono() quietly with the fake local runner and no charts data.
+mono_quiet <- function(e, path, tool = NULL) {
+  suppressMessages(mono(
+    path,
+    tool = tool,
+    cmd = local_fake_monolix_sh(.env = parent.frame()),
+    store = e$store,
+    require_charts_data = FALSE
+  ))
+}
+
+test_that("each model and tool is judged by its own latest run", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  mono_quiet(e, p)
+  mono_quiet(e, p, "assessment")
+  mono_quiet(e, p, "bootstrap")
+
+  res <- run_status(p, store = e$store)
+  expect_equal(nrow(res), 3L)
+  expect_equal(res$project_file, rep(path_key(p), 3L))
+  expect_equal(res$tool, c(NA, "assessment", "bootstrap"))
+  expect_equal(res$condition, rep("clean", 3L))
+  runs <- store_read(e$store)$runs
+  expect_equal(res$run_id, runs$run_id[match(c(NA, "assessment", "bootstrap"), runs$tool)])
+
+  in_dir <- run_status(dirname(p), store = e$store)
+  expect_equal(in_dir$project_file, rep(path_key(p), 3L))
+  expect_equal(in_dir$tool, c(NA, "assessment", "bootstrap"))
+  expect_equal(in_dir$run_id, res$run_id)
+
+  cat("x", file = file.path(dirname(p), "data", "theoph.csv"), append = TRUE)
+  res <- run_status(p, store = e$store)
+  expect_equal(res$condition, rep("inputs_changed", 3L))
+})
+
+test_that("a tool's output path gives that model and tool's row", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  mono_quiet(e, p)
+  mono_quiet(e, p, "bootstrap")
+  out <- file.path(dirname(p), "theoph")
+
+  res <- run_status(
+    file.path(out, "Bootstrap", "populationSummary.txt"),
+    store = e$store
+  )
+  expect_equal(nrow(res), 1L)
+  expect_equal(res$project_file, path_key(p))
+  expect_equal(res$tool, "bootstrap")
+  expect_equal(res$condition, "clean")
+})
+
+test_that("a model with only an assessment run has a never_run estimation row", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  mono_quiet(e, p, "assessment")
+
+  res <- run_status(p, store = e$store)
+  expect_equal(res$tool, c(NA, "assessment"))
+  expect_equal(res$condition, c("never_run", "clean"))
+  expect_true(is.na(res$run_id[[1]]))
+})
+
+test_that("two tool runs of one model in one mono() call give two tool rows", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  mono_quiet(e, c(p, p), c("assessment", "modelBuilding"))
+
+  res <- run_status(p, store = e$store)
+  expect_equal(res$tool, c(NA, "assessment", "modelBuilding"))
+  expect_equal(res$condition, c("never_run", "clean", "clean"))
+})
+
+test_that("an old-store tool run without results does not hide the estimation run", {
+  root <- local_theoph_root()
+  estimation <- theoph_run_spec(root, "r1", submitted_at = Sys.time() - 7200)
+  # Recorded before tool runs had their own results: it lists the
+  # estimation's summary.txt as an output and has no summary.json.
+  boot <- theoph_run_spec(root, "r2", submitted_at = Sys.time() - 3600)
+  boot$run$settings$tool <- "bootstrap"
+  boot$completions$completion$summary <- NULL
+  s <- local_store_with_runs(list(estimation, boot), root = root)
+
+  res <- run_status(theoph_paths(root)$project, store = s$store)
+  expect_equal(res$tool, c(NA, "bootstrap"))
+  expect_equal(res$run_id, c("r1", "r2"))
+  expect_equal(res$condition, c("clean", "failed"))
+  expect_equal(res$details, c(NA, "no results"))
 })

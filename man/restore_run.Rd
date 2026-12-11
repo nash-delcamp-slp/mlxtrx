@@ -34,10 +34,12 @@ files to restore.}
 (the default) uses the location the manifest records.}
 }
 \value{
-Invisibly, a data frame with one row per restored file and per
+Invisibly, a data frame with one row per chosen file and per
 model or data file left out, with columns \code{group}, \code{path} (the file's
-original path), \code{restored_to} (\code{NA} when not restored) and \code{status}:
-\code{"restored"}, or for a model or data file left out
+original path), \code{restored_to} (its path under \code{to}; \code{NA} for a file left
+out) and \code{status}: \code{"restored"}, \code{"already_present"} (the file under \code{to}
+already had the archived content and was not copied), or for a model or
+data file left out
 \code{"not_restored_current_matches"}, \code{"not_restored_current_differs"} or
 \code{"not_restored_current_missing"} (no file at the original path now).
 }
@@ -65,12 +67,17 @@ with an absolute path (outside the store's folder) goes under
 \verb{_absolute/C/data/pk.csv}); the project file is not rewritten, so it
 still references the original path, and a warning names each such file
 and where its archived copy was written. The \code{config.ini} copy goes to
-\verb{<to>/config.ini}.
+\verb{<to>/config-<run_id>.ini}, so the copies of several runs restored into
+one folder sit side by side even when their content differs.
 
 Before anything is written, every chosen object is checked against its
-recorded SHA-256 and every target path must be free: \code{to} may exist, but
-no file to restore may already be there. On any problem nothing is
-written and the error names the file.
+recorded SHA-256 and every target path is checked: \code{to} may exist, and a
+file already there with the archived content (same SHA-256) is left as it
+is (status \code{"already_present"}), so several runs of one model, such as an
+estimation and its bootstrap, can be restored into one folder. A file
+already there with other content is an error, and no file is ever
+overwritten. On any problem nothing is written and the error names the
+files.
 
 Called interactively with none of \code{project}, \code{model}, \code{data}, \code{outputs}
 and \code{config} given, a menu lists each group with its number of files and

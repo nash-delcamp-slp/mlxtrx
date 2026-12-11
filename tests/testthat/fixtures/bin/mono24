@@ -1,6 +1,11 @@
 #!/bin/sh
-# Test stand-in for the grid submit command. Reads `-p <project>`, copies
-# $MLXTRX_FAKE_DIR/summary.txt into the project's export folder and prints a
+# Test stand-in for the grid submit command. Reads `-p <project>` and writes
+# into the project's export folder, or into `--output-dir` (relative to the
+# project folder) when given. Without `--tool` it copies
+# $MLXTRX_FAKE_DIR/summary.txt there. With `--tool <T>` it touches
+# `.Internals/state.dat` and copies $MLXTRX_FAKE_DIR/tools/<Folder>/ into
+# `<Folder>/` (no top-level summary.txt); with $MLXTRX_FAKE_DIR/no_tool_results
+# present it only touches state.dat. An unknown tool exits 2. It prints a
 # job ID taken from $MLXTRX_FAKE_DIR/next_job. The job is queued (appended to
 # $MLXTRX_FAKE_DIR/queue) only when $MLXTRX_FAKE_DIR/hold exists. With
 # $MLXTRX_FAKE_DIR/garbage present it prints `nope` and does nothing else.
@@ -12,16 +17,43 @@ if [ -e "$fake/garbage" ]; then
   exit 0
 fi
 project=""
+output_dir=""
+tool=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -p) project="$2"; shift 2 ;;
+    --output-dir) output_dir="$2"; shift 2 ;;
+    --tool) tool="$2"; shift 2 ;;
     *) shift ;;
   esac
 done
 dir=$(dirname "$project")
-export_path=$(sed -n "s/^[[:space:]]*exportpath[[:space:]]*=[[:space:]]*['\"]\(.*\)['\"].*/\1/p" "$project")
-mkdir -p "$dir/$export_path"
-cp "$fake/summary.txt" "$dir/$export_path/summary.txt"
+if [ -n "$output_dir" ]; then
+  case "$output_dir" in
+    /*) out="$output_dir" ;;
+    *) out="$dir/$output_dir" ;;
+  esac
+else
+  export_path=$(sed -n "s/^[[:space:]]*exportpath[[:space:]]*=[[:space:]]*['\"]\(.*\)['\"].*/\1/p" "$project")
+  out="$dir/$export_path"
+fi
+if [ -n "$tool" ]; then
+  case "$tool" in
+    assessment) folder=Assessment ;;
+    bootstrap) folder=Bootstrap ;;
+    modelBuilding) folder=ModelBuilding ;;
+    *) echo "unknown tool $tool"; exit 2 ;;
+  esac
+  mkdir -p "$out/.Internals"
+  touch "$out/.Internals/state.dat"
+  if [ ! -e "$fake/no_tool_results" ]; then
+    mkdir -p "$out/$folder"
+    cp -R "$fake/tools/$folder/." "$out/$folder/"
+  fi
+else
+  mkdir -p "$out"
+  cp "$fake/summary.txt" "$out/summary.txt"
+fi
 n=1
 if [ -e "$fake/next_job" ]; then
   n=$(cat "$fake/next_job")

@@ -32,7 +32,8 @@ run launched with the local runners \code{monolix.sh}, \code{pkanalix.sh} or
 \code{simulx.sh} had finished
 before its launch was recorded, so it is recorded straight away. Any other
 run without a job ID is recorded once its output folder holds one of its
-project type's result files (\code{summary.txt} for Monolix).
+project type's result files (\code{summary.txt} for Monolix, or the tool's
+results file for a Monolix tool run).
 If \code{sq} is missing or fails the function stops, because a running job would
 otherwise be recorded as finished.
 }

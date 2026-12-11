@@ -29,7 +29,7 @@ test_that("defaults: project and outputs restored, data left with its status", {
   expect_true(same_content(file.path(to, "theoph", "theoph.mlxtran"), s$project))
   expect_true(same_content(file.path(to, "theoph", "theoph", "summary.txt"), s$summary))
   expect_false(file.exists(file.path(to, "theoph", "data", "theoph.csv")))
-  expect_false(file.exists(file.path(to, "config.ini")))
+  expect_false(file.exists(file.path(to, "config-r1.ini")))
   expect_setequal(
     files_under(to),
     c("theoph/theoph.mlxtran", "theoph/theoph/summary.txt")
@@ -72,10 +72,10 @@ test_that("groups: data, outputs and config select what is restored", {
   project <- file.path(to, "theoph", "theoph.mlxtran")
   expect_true(same_content(file.path(dirname(project), "data", "theoph.csv"), s$data))
   expect_false(file.exists(file.path(to, "theoph", "theoph", "summary.txt")))
-  expect_true(same_content(file.path(to, "config.ini"), s$ini))
+  expect_true(same_content(file.path(to, "config-r1.ini"), s$ini))
   expect_setequal(
     files_under(to),
-    c("theoph/theoph.mlxtran", "theoph/data/theoph.csv", "config.ini")
+    c("theoph/theoph.mlxtran", "theoph/data/theoph.csv", "config-r1.ini")
   )
   expect_identical(status_of(res, s$data), "restored")
   expect_identical(status_of(res, s$ini), "restored")
@@ -270,4 +270,113 @@ test_that("archive: a moved archive is found with `archive =`", {
   expect_true(same_content(file.path(to, "theoph", "theoph.mlxtran"), s$project))
   out <- retrieve_file("r1", s$data, file.path(to, "old"), store = s$store, archive = moved)
   expect_true(same_content(out, s$data))
+})
+
+# Runs mono() quietly with the fake local runner and no charts data.
+restore_mono_quiet <- function(e, path, tool = NULL) {
+  suppressMessages(mono(
+    path,
+    tool = tool,
+    cmd = local_fake_monolix_sh(.env = parent.frame()),
+    store = e$store,
+    require_charts_data = FALSE
+  ))
+}
+
+test_that("an estimation and its bootstrap restore into one folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  restore_mono_quiet(e, p)
+  restore_mono_quiet(e, p, "bootstrap")
+  runs <- store_read(e$store)$runs
+  est <- runs$run_id[is.na(runs$tool)]
+  boot <- runs$run_id[runs$tool %in% "bootstrap"]
+  suppressMessages(archive_run(p, store = e$store))
+  to <- file.path(withr::local_tempdir(), "restored")
+
+  first <- suppressMessages(restore_run(
+    est, to, project = TRUE, outputs = TRUE, data = TRUE, config = TRUE, store = e$store
+  ))
+  expect_true(all(first$status == "restored"))
+  msgs <- testthat::capture_messages(second <- restore_run(
+    boot, to, project = TRUE, outputs = TRUE, data = TRUE, config = TRUE, store = e$store
+  ))
+
+  expect_identical(status_of(second, p), "already_present")
+  expect_identical(second$status[second$group == "data"], "already_present")
+  expect_false(anyNA(second$restored_to))
+  outputs <- second[second$group == "outputs", , drop = FALSE]
+  expect_gt(nrow(outputs), 0L)
+  expect_true(all(outputs$status == "restored"))
+  expect_true(all(grepl("/Bootstrap/", outputs$path, fixed = TRUE)))
+  for (i in seq_len(nrow(outputs))) {
+    expect_true(same_content(outputs$restored_to[[i]], outputs$path[[i]]), label = outputs$path[[i]])
+  }
+  expect_match(msgs[[1]], "^Restored [0-9]+ outputs under ")
+  expect_true(any(grepl("already present", msgs, fixed = TRUE)))
+})
+
+test_that("runs whose config.ini copies differ restore into one folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  home <- local_config_ini("monolix/monolix2024R1", "exportChartsData=true")
+  ini <- file.path(home, "lixoft/monolix/monolix2024R1/config/config.ini")
+  p <- e$paths[1]
+  suppressMessages(est <- mono(p, store = e$store, require_charts_data = FALSE))
+  # Monolix rewrites config.ini on its first run, so the bootstrap's copy
+  # differs from the estimation's.
+  cat("theme=lumen\n", file = ini, append = TRUE)
+  suppressMessages(
+    boot <- mono(p, tool = "bootstrap", store = e$store, require_charts_data = FALSE)
+  )
+  suppressMessages(finalize_runs(e$store))
+  suppressMessages(archive_run(p, store = e$store))
+  copy <- function(id) file.path(e$store, "runs", id, "config.ini")
+  expect_false(same_content(copy(est), copy(boot)))
+
+  to <- file.path(withr::local_tempdir(), "restored")
+  first <- suppressMessages(restore_run(
+    est, to, project = TRUE, outputs = TRUE, data = TRUE, config = TRUE, store = e$store
+  ))
+  second <- suppressMessages(restore_run(
+    boot, to, project = TRUE, outputs = TRUE, data = TRUE, config = TRUE, store = e$store
+  ))
+
+  expect_identical(
+    path_key(first$restored_to[first$group == "config"]),
+    path_key(file.path(to, paste0("config-", est, ".ini")))
+  )
+  expect_identical(second$status[second$group == "config"], "restored")
+  expect_true(same_content(file.path(to, paste0("config-", est, ".ini")), copy(est)))
+  expect_true(same_content(file.path(to, paste0("config-", boot, ".ini")), copy(boot)))
+  expect_false(file.exists(file.path(to, "config.ini")))
+})
+
+test_that("an existing target with other content still blocks the restore", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  restore_mono_quiet(e, p)
+  restore_mono_quiet(e, p, "bootstrap")
+  runs <- store_read(e$store)$runs
+  boot <- runs$run_id[runs$tool %in% "bootstrap"]
+  suppressMessages(archive_run(p, store = e$store))
+  to <- withr::local_tempdir()
+  suppressMessages(restore_run(boot, to, store = e$store))
+
+  restored <- file.path(to, "a", "theoph", "theoph.mlxtran")
+  bytes <- readBin(restored, "raw", file.size(restored))
+  bytes[[1]] <- as.raw(bitwXor(as.integer(bytes[[1]]), 1L))
+  writeBin(bytes, restored)
+  before <- files_under(to)
+
+  err <- expect_error(
+    restore_run(boot, to, store = e$store),
+    "Files with other content already exist in `to`; nothing was restored"
+  )
+  expect_match(conditionMessage(err), "theoph.mlxtran", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "populationSummary", fixed = TRUE)
+  expect_identical(files_under(to), before)
+  expect_identical(readBin(restored, "raw", file.size(restored)), bytes)
 })

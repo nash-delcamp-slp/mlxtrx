@@ -1,0 +1,5 @@
+Parameters,Run1,Run2,Run3,Run4,Run5
+ka_pop,1.10,1.12,1.08,1.15,1.09
+V_pop,7.50,7.45,7.60,7.40,7.52
+Cl_pop,0.20,0.21,0.19,0.20,0.22
+convergenceAutostop,1,1,1,1,1

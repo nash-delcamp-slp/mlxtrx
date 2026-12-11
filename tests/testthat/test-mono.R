@@ -1,37 +1,3 @@
-# A root with two copies of the theoph fixture, a store path, and the fake
-# `mono24`/`sq` scripts on PATH driven by a fresh MLXTRX_FAKE_DIR.
-local_mono_env <- function(.env = parent.frame()) {
-  root <- withr::local_tempdir(.local_envir = .env)
-  for (sub in c("a", "b")) {
-    dir.create(file.path(root, sub))
-    file.copy(test_path("fixtures", "theoph"), file.path(root, sub), recursive = TRUE)
-    unlink(file.path(root, sub, "theoph", "theoph"), recursive = TRUE)
-  }
-  fake <- withr::local_tempdir(.local_envir = .env)
-  file.copy(
-    test_path("fixtures", "theoph", "theoph", "summary.txt"),
-    file.path(fake, "summary.txt")
-  )
-  # A shared grid queue is rarely empty: an unrelated job keeps `sq` output to
-  # a header plus rows.
-  writeLines("999999", file.path(fake, "queue"))
-  withr::local_path(
-    normalizePath(test_path("fixtures", "bin")),
-    .local_envir = .env
-  )
-  withr::local_envvar(MLXTRX_FAKE_DIR = fake, .local_envir = .env)
-  list(
-    root = root,
-    store = file.path(root, ".mlxtrx"),
-    fake = fake,
-    paths = file.path(root, c("a", "b"), "theoph", "theoph.mlxtran")
-  )
-}
-
-read_run_json <- function(store, run_id) {
-  jsonlite::read_json(file.path(store, "runs", run_id, "run.json"))
-}
-
 test_that("mono() records launch and completion of each job", {
   skip_on_os("windows")
   e <- local_mono_env()
@@ -178,41 +144,6 @@ test_that("a failed completion warns and the other runs are recorded", {
   expect_equal(runs$state[runs$run_id == ids[1]], "unrecorded")
   expect_equal(runs$state[runs$run_id == ids[2]], "recorded")
 })
-
-# A fake local runner named monolix.sh in its own temp dir. It copies
-# $MLXTRX_FAKE_DIR/summary.txt into the project's export folder, prints 30
-# lines of log, and exits 0; with $MLXTRX_FAKE_DIR/fail present it
-# exits 255 without writing anything, and with $MLXTRX_FAKE_DIR/no_summary
-# present it exits 0 without writing anything.
-local_fake_monolix_sh <- function(.env = parent.frame()) {
-  dir <- withr::local_tempdir(.local_envir = .env)
-  cmd <- file.path(dir, "monolix.sh")
-  writeLines(
-    c(
-      "#!/bin/sh",
-      "fake=\"$MLXTRX_FAKE_DIR\"",
-      "i=1",
-      "while [ $i -le 30 ]; do echo \"log line $i\"; i=$((i + 1)); done",
-      "if [ -e \"$fake/fail\" ]; then echo 'Error: invalid project'; exit 255; fi",
-      "project=\"\"",
-      "while [ $# -gt 0 ]; do",
-      "  case \"$1\" in",
-      "    -p) project=\"$2\"; shift 2 ;;",
-      "    *) shift ;;",
-      "  esac",
-      "done",
-      "if [ -e \"$fake/no_summary\" ]; then exit 0; fi",
-      "dir=$(dirname \"$project\")",
-      "export_path=$(sed -n \"s/^[[:space:]]*exportpath[[:space:]]*=[[:space:]]*['\\\"]\\(.*\\)['\\\"].*/\\1/p\" \"$project\")",
-      "mkdir -p \"$dir/$export_path\"",
-      "cp \"$fake/summary.txt\" \"$dir/$export_path/summary.txt\"",
-      "exit 0"
-    ),
-    cmd
-  )
-  Sys.chmod(cmd, "755")
-  cmd
-}
 
 test_that("a local runner that exits 0 is recorded without a warning", {
   skip_on_os("windows")
@@ -400,7 +331,7 @@ test_that("giving up on a failing sq is reported once", {
     get_file_handler = function(ext) {
       list(
         can_monitor = function() TRUE,
-        result_files = function(output_dir, files = NULL) {
+        result_files = function(output_dir, files = NULL, tool = NULL) {
           polls <<- polls + 1L
           if (polls < 5L) character() else "summary.txt"
         }
@@ -458,4 +389,208 @@ test_that("a missing config.ini is not recorded and does not warn", {
   )
   run <- read_run_json(e$store, id)
   expect_null(run$config_ini)
+})
+
+# Paths of a run's recorded outputs, relative to the store root.
+output_record_paths <- function(store, run_id) {
+  outputs <- jsonlite::read_json(
+    file.path(store, "runs", run_id, "completion", "outputs.json")
+  )
+  vapply(outputs, function(rec) rec$path, character(1))
+}
+
+# Checks the recording of an assessment run of the first theoph copy.
+expect_assessment_recorded <- function(e, id) {
+  paths <- output_record_paths(e$store, id)
+  expect_gt(length(paths), 0L)
+  expect_true(all(startsWith(paths, "a/theoph/theoph/Assessment/")))
+  expect_false("a/theoph/theoph/.Internals/state.dat" %in% paths)
+  summary <- jsonlite::read_json(
+    file.path(e$store, "runs", id, "completion", "summary.json")
+  )
+  expect_equal(summary$summary_stats$n_runs, 2L)
+  done <- jsonlite::read_json(
+    file.path(e$store, "runs", id, "completion", "done.json")
+  )
+  expect_equal(done$software_version, "2024R1")
+  expect_equal(store_read(e$store)$runs$state, "recorded")
+}
+
+test_that("a local assessment run records only its Assessment folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  cmd <- local_fake_monolix_sh()
+  suppressMessages(
+    id <- mono(
+      e$paths[1],
+      tool = "assessment",
+      cmd = cmd,
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  expect_assessment_recorded(e, id)
+})
+
+test_that("a grid assessment run records only its Assessment folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  suppressMessages(
+    id <- mono(
+      e$paths[1],
+      tool = "assessment",
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  expect_assessment_recorded(e, id)
+})
+
+test_that("a bootstrap run that writes no bootstrap results is no_results", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  file.create(file.path(e$fake, "no_tool_results"))
+  suppressMessages(
+    mono(e$paths[1], tool = "bootstrap", store = e$store, require_charts_data = FALSE)
+  )
+  res <- store_read(e$store)
+  expect_equal(res$runs$state, "no_results")
+  expect_equal(nrow(res$summary), 0L)
+})
+
+test_that("a local bootstrap run that writes no bootstrap results is no_results", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  cmd <- local_fake_monolix_sh()
+  file.create(file.path(e$fake, "no_tool_results"))
+  suppressMessages(
+    mono(
+      e$paths[1],
+      tool = "bootstrap",
+      cmd = cmd,
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  expect_equal(store_read(e$store)$runs$state, "no_results")
+})
+
+test_that("an estimation run does not record files of a tool folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  out <- file.path(e$root, "a", "theoph", "theoph")
+  real <- monitor_jobs
+  local_mocked_bindings(monitor_jobs = function(...) {
+    # A bootstrap of the same model writes while the estimation is recorded.
+    dir.create(file.path(out, "Bootstrap"))
+    writeLines("x", file.path(out, "Bootstrap", "x.txt"))
+    real(...)
+  })
+  suppressMessages(
+    id <- mono(e$paths[1], store = e$store, require_charts_data = FALSE)
+  )
+  paths <- output_record_paths(e$store, id)
+  expect_equal(paths, "a/theoph/theoph/summary.txt")
+  expect_equal(store_read(e$store)$runs$state, "recorded")
+})
+
+test_that("a tool run with output_dir records the tool folder under it", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  # A relative output dir is under the project's folder, as Monolix resolves
+  # `--output-dir`, also when it does not exist before the run.
+  expect_false(dir.exists(file.path(e$root, "a", "theoph", "alt")))
+  suppressMessages(
+    id <- mono(
+      e$paths[1],
+      tool = "assessment",
+      output_dir = "alt",
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  paths <- output_record_paths(e$store, id)
+  expect_gt(length(paths), 0L)
+  expect_true(all(startsWith(paths, "a/theoph/alt/Assessment/")))
+  expect_equal(store_read(e$store)$runs$state, "recorded")
+})
+
+test_that("a tool run does not record older files in its tool folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  old <- file.path(
+    e$root, "a", "theoph", "theoph", "Assessment", "Assessment_009", "old.txt"
+  )
+  dir.create(dirname(old), recursive = TRUE)
+  writeLines("x", old)
+  Sys.setFileTime(old, Sys.time() - 3600)
+  suppressMessages(
+    id <- mono(e$paths[1], tool = "assessment", store = e$store, require_charts_data = FALSE)
+  )
+  paths <- output_record_paths(e$store, id)
+  expect_false("a/theoph/theoph/Assessment/Assessment_009/old.txt" %in% paths)
+  expect_true("a/theoph/theoph/Assessment/assessment.txt" %in% paths)
+})
+
+test_that("a tool run without a job ID is recorded once its results file exists", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  out <- file.path(e$root, "a", "theoph", "theoph")
+  # An earlier estimation left its summary.txt in the output dir.
+  dir.create(out)
+  file.copy(file.path(e$fake, "summary.txt"), out)
+  # A non-grid command that returns at once and writes the assessment results
+  # a moment later, moving the finished folder in at once.
+  bin <- withr::local_tempdir()
+  cmd <- file.path(bin, "mono_direct")
+  writeLines(
+    c(
+      "#!/bin/sh",
+      "fake=\"$MLXTRX_FAKE_DIR\"",
+      paste0("out='", out, "'"),
+      "(",
+      "  sleep 1",
+      "  cp -R \"$fake/tools/Assessment\" \"$fake/staged\"",
+      "  mv \"$fake/staged\" \"$out/Assessment\"",
+      ") > /dev/null 2>&1 &",
+      "echo 'Results have been successfully loaded'"
+    ),
+    cmd
+  )
+  Sys.chmod(cmd, "755")
+  real <- monitor_jobs
+  local_mocked_bindings(monitor_jobs = function(...) {
+    real(..., poll_interval = 0.1)
+  })
+  setTimeLimit(elapsed = 30, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  suppressMessages(
+    id <- mono(
+      e$paths[1],
+      tool = "assessment",
+      cmd = cmd,
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  expect_equal(store_read(e$store)$runs$state, "recorded")
+  summary <- jsonlite::read_json(
+    file.path(e$store, "runs", id, "completion", "summary.json")
+  )
+  expect_equal(summary$summary_stats$n_runs, 2L)
+})
+
+test_that("the fake runners stop on an unknown tool", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  for (cmd in c("mono24", local_fake_monolix_sh())) {
+    out <- suppressWarnings(system2(
+      cmd,
+      c("-p", shQuote(e$paths[1]), "--tool", "nope"),
+      stdout = TRUE,
+      stderr = TRUE
+    ))
+    expect_equal(attr(out, "status"), 2L)
+    expect_true(any(grepl("unknown tool nope", out, fixed = TRUE)))
+  }
 })

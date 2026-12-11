@@ -43,7 +43,7 @@ test_that("a missing store gives zero-row frames and creates nothing", {
     c(
       "run_id", "tasks", "exploratory_iterations", "smoothing_iterations",
       "fisher_matrix_estimation", "eigenvalue_min", "eigenvalue_max", "ofv",
-      "aic", "bicc", "bic", "ca_cost", "n_individuals", "n_doses",
+      "aic", "bicc", "bic", "ca_cost", "n_individuals", "n_runs", "n_doses",
       "summary_extracted_at"
     )
   )

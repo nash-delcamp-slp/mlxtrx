@@ -172,6 +172,7 @@ read_run_folder <- function(run_dir, root) {
         bic = scalar_dbl(stats$bic),
         ca_cost = scalar_dbl(stats$ca_cost),
         n_individuals = scalar_int(stats$n_individuals),
+        n_runs = scalar_int(stats$n_runs),
         n_doses = scalar_int(stats$n_doses),
         summary_extracted_at = parse_utc(sj$summary_extracted_at)
       ))
@@ -342,6 +343,7 @@ assemble_store_frames <- function(parsed) {
     bic = col_of(summaries, "bic", 0),
     ca_cost = col_of(summaries, "ca_cost", 0),
     n_individuals = col_of(summaries, "n_individuals", 0L),
+    n_runs = col_of(summaries, "n_runs", 0L),
     n_doses = col_of(summaries, "n_doses", 0L),
     summary_extracted_at = as_time(col_of(summaries, "summary_extracted_at", 0)),
     stringsAsFactors = FALSE

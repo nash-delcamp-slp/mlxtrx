@@ -7,7 +7,8 @@
 #' `simulx.sh` had finished
 #' before its launch was recorded, so it is recorded straight away. Any other
 #' run without a job ID is recorded once its output folder holds one of its
-#' project type's result files (`summary.txt` for Monolix).
+#' project type's result files (`summary.txt` for Monolix, or the tool's
+#' results file for a Monolix tool run).
 #' If `sq` is missing or fails the function stops, because a running job would
 #' otherwise be recorded as finished.
 #'
@@ -98,8 +99,8 @@ finalize_runs <- function(
 }
 
 # The action taken for one candidate run (a one-row data frame). Outputs
-# written once a later run of the same project or into the same output
-# directory was submitted are not credited to this run. A local runner's run
+# written once a later run that may write the same files was submitted (see
+# next_submission()) are not credited to this run. A local runner's run
 # has finished by the time run.json exists, so it does not wait for result
 # files.
 finalize_run <- function(run, store, queued, all_runs) {
@@ -137,9 +138,18 @@ finalize_run <- function(run, store, queued, all_runs) {
 # with the same saved output directory, or NULL when there is none. Either
 # match counts, because one folder can be spelled two ways (case, symlinks,
 # mapped drives) and a string compare of output directories alone misses it.
+# A Monolix tool run records only its tool folder, which only a run of the
+# same tool writes, so for a tool run only later runs of that tool count. An
+# estimation run's files can be touched by any later run of the model, such
+# as `.Internals/state.dat` by a tool run, so every later run counts. Tools
+# are those of run_tool().
 next_submission <- function(run, all_runs) {
   same <- all_runs$project_path %in% run$project_path |
     all_runs$output_dir %in% stats::na.omit(run$output_dir)
+  tool <- run_tool(run$tool)
+  if (!is.na(tool)) {
+    same <- same & run_tool(all_runs$tool) %in% tool
+  }
   later <- all_runs$submitted_at[
     same & all_runs$submitted_at > run$submitted_at
   ]
@@ -148,13 +158,13 @@ next_submission <- function(run, all_runs) {
 }
 
 # Whether the output directory saved at launch holds a result file of the
-# run's project type.
+# run's project type, or of its Monolix tool (see run_tool()) for a tool run.
 run_has_result_files <- function(run) {
   if (is.na(run$output_dir)) {
     return(FALSE)
   }
   handler <- suppressMessages(get_file_handler(tools::file_ext(run$project_path)))
-  length(handler$result_files(run$output_dir)) > 0L
+  length(handler$result_files(run$output_dir, tool = run_tool(run$tool))) > 0L
 }
 
 report_finalize_counts <- function(result) {

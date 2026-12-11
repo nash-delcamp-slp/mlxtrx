@@ -23,6 +23,9 @@ Defaults to \code{default_store()}. Nothing is written to it.}
 A data frame with columns:
 \itemize{
 \item \code{project_file} (character): Full path to the project file
+\item \code{tool} (character): The Monolix tool of the row's runs
+(\code{"assessment"}, \code{"bootstrap"} or \code{"modelBuilding"}); NA for the
+estimation row and for PKanalix and Simulx projects
 \item \code{run_id} (character): Latest submitted completed run ID (NA if no completed runs)
 \item \code{run_completed_at} (POSIXct): When the run was completed (NA if not completed)
 \item \code{recorded_timestamp} (POSIXct): Project file timestamp at run time
@@ -37,5 +40,7 @@ A data frame with columns:
 }
 \description{
 Detects project files that have been modified since their latest completed
-run (the completed run with the latest \code{submitted_at}).
+run (the completed run with the latest \code{submitted_at}). Each project file has
+an estimation row (\code{tool} NA) plus one row per Monolix tool it has run, each
+compared against its own latest completed run.
 }

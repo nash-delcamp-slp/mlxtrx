@@ -220,3 +220,99 @@ test_that("another user's runs are left for their owner to finalize", {
   expect_false(dir.exists(file.path(e$run_dir, "completion")))
   expect_false("all_users" %in% names(formals(finalize_runs)))
 })
+
+test_that("a late estimation recording flags files a later tool run touched", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  # Both runs are left unrecorded, as when the launching session dies.
+  local_mocked_bindings(monitor_jobs = function(...) invisible(NULL))
+  suppressMessages(
+    est <- mono(e$paths[1], store = e$store, require_charts_data = FALSE)
+  )
+  # The estimation was submitted well before the assessment and wrote its
+  # summary.txt seconds before it, so the two never share a second; within
+  # the late tolerance of state.dat, so only the assessment's submission
+  # flags state.dat.
+  run_json <- file.path(e$store, "runs", est, "run.json")
+  run <- jsonlite::read_json(run_json)
+  run$submitted_at <- format_utc(Sys.time() - 3600)
+  unlink(run_json)
+  store_write_json(run, run_json)
+  out <- file.path(e$root, "a", "theoph", "theoph")
+  Sys.setFileTime(file.path(out, "summary.txt"), Sys.time() - 10)
+  suppressMessages(
+    ass <- mono(e$paths[1], tool = "assessment", store = e$store, require_charts_data = FALSE)
+  )
+  # The fake touches state.dat milliseconds after the assessment's
+  # submitted_at, and file times come from a coarser clock than Sys.time(),
+  # so its mtime can fall just before submitted_at. The submission is moved
+  # one second earlier, still after summary.txt, so state.dat is always
+  # written after it.
+  ass_json <- file.path(e$store, "runs", ass, "run.json")
+  ass_run <- jsonlite::read_json(ass_json)
+  ass_run$submitted_at <- format_utc(
+    as.POSIXct(ass_run$submitted_at, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC") - 1
+  )
+  unlink(ass_json)
+  store_write_json(ass_run, ass_json)
+  suppressMessages(res <- finalize_runs(e$store))
+  expect_equal(res$action, c("recorded_late", "recorded_late"))
+  late_flags <- function(id) {
+    done <- jsonlite::read_json(
+      file.path(e$store, "runs", id, "completion", "done.json")
+    )
+    vapply(done$late_flags, function(x) x$path, character(1))
+  }
+  expect_equal(late_flags(est), "a/theoph/theoph/.Internals/state.dat")
+  expect_length(late_flags(ass), 0L)
+  runs <- store_read(e$store)$runs
+  expect_equal(runs$state[runs$run_id == ass], "recorded_late")
+})
+
+test_that("a tool run's outputs are cut off only by a later run of its tool", {
+  t0 <- as.POSIXct("2026-12-01 10:00:00", tz = "UTC")
+  all_runs <- data.frame(
+    run_id = c("est1", "boot1", "est2", "ass1", "boot2"),
+    project_path = "/p/m.mlxtran",
+    output_dir = "/p/m",
+    tool = c(NA, "bootstrap", NA, "assessment", "bootstrap"),
+    submitted_at = t0 + c(0, 60, 120, 180, 240),
+    stringsAsFactors = FALSE
+  )
+  expect_equal(next_submission(all_runs[1, ], all_runs), t0 + 60)
+  expect_equal(next_submission(all_runs[2, ], all_runs), t0 + 240)
+  expect_equal(next_submission(all_runs[3, ], all_runs), t0 + 180)
+  expect_null(next_submission(all_runs[4, ], all_runs))
+  expect_null(next_submission(all_runs[5, ], all_runs))
+})
+
+test_that("a tool run's result files are its tool's results file", {
+  out <- withr::local_tempdir()
+  dir.create(file.path(out, "Assessment"))
+  file.create(file.path(out, "Assessment", "assessment.txt"))
+  run <- data.frame(
+    project_path = "/p/m.mlxtran",
+    output_dir = out,
+    tool = c("assessment", "bootstrap", NA),
+    stringsAsFactors = FALSE
+  )
+  expect_true(run_has_result_files(run[1, ]))
+  expect_false(run_has_result_files(run[2, ]))
+  expect_false(run_has_result_files(run[3, ]))
+})
+
+test_that("a run with a tool Monolix rejects is finalized as an estimation run", {
+  t0 <- as.POSIXct("2026-12-01 10:00:00", tz = "UTC")
+  out <- withr::local_tempdir()
+  file.create(file.path(out, "summary.txt"))
+  all_runs <- data.frame(
+    run_id = c("bad1", "boot1", "est1"),
+    project_path = "/p/m.mlxtran",
+    output_dir = out,
+    tool = c("convergenceAssessment", "bootstrap", NA),
+    submitted_at = t0 + c(0, 60, 120),
+    stringsAsFactors = FALSE
+  )
+  expect_equal(next_submission(all_runs[1, ], all_runs), t0 + 60)
+  expect_true(run_has_result_files(all_runs[1, ]))
+})

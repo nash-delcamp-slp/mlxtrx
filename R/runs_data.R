@@ -12,7 +12,8 @@
 #'   `completed_at` is missing or the run finished without results (i.e., failed,
 #'   incomplete or `"no_results"` runs). Default is `FALSE`.
 #' @param latest_only Logical scalar. Whether to return only the latest run
-#'   (by `submitted_at`) for each project file. Default is `FALSE`.
+#'   (by `submitted_at`) for each project file and tool, so a model's
+#'   estimation run and its tool runs are all kept. Default is `FALSE`.
 #' @param include_summary Logical scalar. Whether to include the statistics
 #'   parsed from the run's results (`summary.txt` for Monolix, the result
 #'   tables for PKanalix, the `Simulation/` and `Endpoints/` files for
@@ -42,7 +43,14 @@
 #'   `be_<parameter>_ci_upper` and `be_<parameter>_bioequivalent` (logical).
 #'   A run with more than one formulation gets
 #'   `be_<formulation>_<parameter>_...` columns. For Simulx, `tasks`
-#'   (`"simulation"`, `"simulation,endpoint"`). Columns of the other tools
+#'   (`"simulation"`, `"simulation,endpoint"`). For Monolix tool runs
+#'   (`tool` is `"assessment"`, `"bootstrap"` or `"modelBuilding"`), `n_runs`
+#'   is the number of runs inside the tool run (assessment runs, bootstrap
+#'   replicates, model-building candidates), and for model building `ofv`
+#'   (-2LL) and `bicc` are those of the candidate with the lowest BICc (`NA`
+#'   when Monolix reports no finite BICc, e.g. `nan` for some categorical and
+#'   time-to-event models).
+#'   `n_runs` is `NA` for estimation runs and the other tools. Columns of the other tools
 #'   are `NA`. Characters in `<type>`, `<parameter>` and `<formulation>`
 #'   other than letters, digits and `_` are replaced by `_`, so `"obsid 1"`
 #'   gives `n_obs_obsid_1`.
@@ -88,7 +96,11 @@ runs_data <- function(
     ]
   }
   if (latest_only) {
-    runs <- latest_by(runs, runs$project_path, runs$submitted_at)
+    runs <- latest_by(
+      runs,
+      model_tool_key(path_key(runs$project_path), runs$tool),
+      runs$submitted_at
+    )
   }
 
   if (nrow(runs) == 0) {
@@ -123,6 +135,7 @@ runs_data <- function(
     "bic",
     "ca_cost",
     "n_individuals",
+    "n_runs",
     "n_doses",
     "summary_extracted_at"
   )

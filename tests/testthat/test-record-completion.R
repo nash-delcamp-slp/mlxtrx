@@ -243,3 +243,101 @@ test_that("a Simulx run that wrote no simulation files is no_results", {
   record_completion(s$run_dir, s$store)
   expect_equal(store_read(s$store)$runs$state, "no_results")
 })
+
+# Sets `settings$tool` in the run.json of `s` (see local_theoph_run()).
+set_run_tool <- function(s, tool) {
+  path <- file.path(s$run_dir, "run.json")
+  run <- jsonlite::read_json(path)
+  run$settings$tool <- tool
+  unlink(path)
+  store_write_json(run, path)
+}
+
+test_that("a tool run records only the files of its tool folder", {
+  s <- local_theoph_run()
+  set_run_tool(s, "assessment")
+  file.copy(test_path("fixtures", "tools", "Assessment"), s$out_dir, recursive = TRUE)
+  dir.create(file.path(s$out_dir, ".Internals"))
+  file.create(file.path(s$out_dir, ".Internals", "state.dat"))
+  expect_equal(record_completion(s$run_dir, s$store), "recorded")
+  res <- store_read(s$store)
+  outs <- res$files$path[res$files$io_type == "output"]
+  expect_true(all(startsWith(outs, file.path(s$out_dir, "Assessment", ""))))
+  expect_true(
+    file.path(s$out_dir, "Assessment", "assessment.txt") %in% outs
+  )
+  expect_equal(res$runs$state, "recorded")
+  done <- jsonlite::read_json(file.path(s$run_dir, "completion", "done.json"))
+  expect_equal(done$software_version, "2024R1")
+  summary <- jsonlite::read_json(file.path(s$run_dir, "completion", "summary.json"))
+  expect_equal(summary$summary_stats$tool, "assessment")
+  expect_equal(summary$summary_stats$n_runs, 2L)
+})
+
+test_that("a tool run without its results file is no_results", {
+  s <- local_theoph_run()
+  set_run_tool(s, "bootstrap")
+  dir.create(file.path(s$out_dir, ".Internals"))
+  file.create(file.path(s$out_dir, ".Internals", "state.dat"))
+  record_completion(s$run_dir, s$store)
+  expect_equal(store_read(s$store)$runs$state, "no_results")
+  expect_false(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})
+
+test_that("an estimation run's outputs leave out the tool folders", {
+  s <- local_theoph_run()
+  for (folder in c("Assessment", "Bootstrap", "ModelBuilding")) {
+    dir.create(file.path(s$out_dir, folder))
+    writeLines("x", file.path(s$out_dir, folder, "x.txt"))
+  }
+  writeLines("x", file.path(s$out_dir, "Bootstrap.txt"))
+  record_completion(s$run_dir, s$store)
+  res <- store_read(s$store)
+  outs <- res$files$name[res$files$io_type == "output"]
+  expect_setequal(outs, c("summary.txt", "Bootstrap.txt"))
+})
+
+# A bootstrap run whose Bootstrap/ files span more than the late tolerance,
+# populationSummary.txt (its results file) written last.
+local_bootstrap_run <- function(.env = parent.frame()) {
+  s <- local_theoph_run(.env = .env)
+  set_run_tool(s, "bootstrap")
+  file.copy(test_path("fixtures", "tools", "Bootstrap"), s$out_dir, recursive = TRUE)
+  boot <- file.path(s$out_dir, "Bootstrap")
+  Sys.setFileTime(file.path(boot, "populationEstimates.txt"), Sys.time() - 3000)
+  Sys.setFileTime(file.path(boot, "populationSummary.txt"), Sys.time() - 1000)
+  c(s, list(boot = boot))
+}
+
+test_that("a late tool run is judged against its results file, not the median", {
+  s <- local_bootstrap_run()
+  record_completion(s$run_dir, s$store, late = TRUE)
+  done <- jsonlite::read_json(file.path(s$run_dir, "completion", "done.json"))
+  expect_length(done$late_flags, 0L)
+  expect_equal(store_read(s$store)$runs$state, "recorded_late")
+  expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})
+
+test_that("a late tool run flags files written long after its results file", {
+  s <- local_bootstrap_run()
+  writeLines("x", file.path(s$boot, "extra.txt"))
+  Sys.setFileTime(file.path(s$boot, "extra.txt"), Sys.time() - 500)
+  record_completion(s$run_dir, s$store, late = TRUE)
+  done <- jsonlite::read_json(file.path(s$run_dir, "completion", "done.json"))
+  flagged <- vapply(done$late_flags, function(x) x$path, character(1))
+  expect_equal(flagged, "theoph/theoph/Bootstrap/extra.txt")
+  expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})
+
+test_that("a run with a tool Monolix rejects is recorded as an estimation run", {
+  s <- local_theoph_run()
+  set_run_tool(s, "convergenceAssessment")
+  expect_equal(record_completion(s$run_dir, s$store), "recorded")
+  res <- store_read(s$store)
+  expect_equal(res$runs$state, "recorded")
+  expect_equal(res$runs$tool, "convergenceAssessment")
+  expect_true(
+    file.path(s$out_dir, "summary.txt") %in% res$files$path[res$files$io_type == "output"]
+  )
+  expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})

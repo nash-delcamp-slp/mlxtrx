@@ -127,3 +127,23 @@ test_that("runs_data() includes the user who launched the run", {
     which(names(rd) == "software_version") + 1L
   )
 })
+
+test_that("runs_data reports n_runs and latest_only keeps one run per model and tool", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  cmd <- local_fake_monolix_sh()
+  suppressMessages({
+    mono(e$paths[1], cmd = cmd, store = e$store, require_charts_data = FALSE)
+    mono(
+      e$paths[1],
+      tool = "assessment",
+      cmd = cmd,
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  })
+  expect_equal(nrow(runs_data(e$store, latest_only = TRUE)), 2L)
+  d <- runs_data(e$store, include_summary = TRUE)
+  expect_equal(d$n_runs[d$tool %in% "assessment"], 2L)
+  expect_true(is.na(d$n_runs[is.na(d$tool)]))
+})

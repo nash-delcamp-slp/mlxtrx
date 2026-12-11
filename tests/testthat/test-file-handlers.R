@@ -161,6 +161,33 @@ test_that("the PKanalix output dir is the exportpath, else the project name", {
   )
 })
 
+test_that("a relative output_dir is under the project's folder, existing or not", {
+  dir <- withr::local_tempdir()
+  monolix <- file.path(dir, "m", "run1.mlxtran")
+  dir.create(dirname(monolix))
+  writeLines(c("<MONOLIX>", "[SETTINGS]", "GLOBAL:", "exportpath = 'run1'"), monolix)
+  pkx <- file.path(local_pkx_root(), "project.pkx")
+  smlx <- file.path(local_smlx_root(), "project.smlx")
+  # A folder of the same name in the working directory is not the one used.
+  withr::local_dir(withr::local_tempdir())
+  dir.create("alt")
+
+  for (h in list(
+    list(MonolixHandler$new(), monolix),
+    list(PkanalixHandler$new(), pkx),
+    list(SimulxHandler$new(), smlx)
+  )) {
+    path <- h[[2]]
+    expect_false(dir.exists(file.path(dirname(path), "alt")))
+    expect_equal(h[[1]]$get_output_dir(path, "alt"), file.path(dirname(path), "alt"))
+    expect_equal(
+      h[[1]]$get_output_dir(path, "out/alt"),
+      file.path(dirname(path), "out/alt")
+    )
+    expect_equal(h[[1]]$get_output_dir(path, dir), dir)
+  }
+})
+
 test_that("PKanalix result files are the parameter, cost and CI tables", {
   dir <- local_pkx_root()
   out <- file.path(dir, "pk")
@@ -259,4 +286,26 @@ test_that("only confidence interval files directly in be/ are result files", {
   nested <- file.path(pkx_results_dir(dir), "be", "confidenceInterval_X", "copy.txt")
   handler <- PkanalixHandler$new()
   expect_length(handler$result_files(out, nested), 0L)
+})
+
+test_that("Monolix tool result files are the tool's results file", {
+  out <- withr::local_tempdir()
+  handler <- MonolixHandler$new()
+  expect_equal(handler$result_files(out, tool = "bootstrap"), character())
+  dir.create(file.path(out, "Bootstrap"))
+  file.create(file.path(out, "Bootstrap", "populationSummary.txt"))
+  expected <- file.path(out, "Bootstrap", "populationSummary.txt")
+  expect_equal(handler$result_files(out, tool = "bootstrap"), expected)
+  expect_equal(handler$result_files(out, files = expected, tool = "bootstrap"), expected)
+  expect_equal(handler$result_files(out, files = file.path(out, "x.txt"), tool = "bootstrap"), character())
+  expect_equal(handler$result_files(out, tool = NA_character_), character())
+})
+
+test_that("Monolix parse_results() with a tool summarises the tool results", {
+  dir <- test_path("fixtures", "tools", "ModelBuilding")
+  res <- MonolixHandler$new()$parse_results(
+    file.path(dir, "modelBuilding.txt"),
+    tool = "modelBuilding"
+  )
+  expect_equal(res$summary_stats$bicc, 365.10)
 })
