@@ -296,3 +296,35 @@ test_that("an estimation run's outputs leave out the tool folders", {
   outs <- res$files$name[res$files$io_type == "output"]
   expect_setequal(outs, c("summary.txt", "Bootstrap.txt"))
 })
+
+# A bootstrap run whose Bootstrap/ files span more than the late tolerance,
+# populationSummary.txt (its results file) written last.
+local_bootstrap_run <- function(.env = parent.frame()) {
+  s <- local_theoph_run(.env = .env)
+  set_run_tool(s, "bootstrap")
+  file.copy(test_path("fixtures", "tools", "Bootstrap"), s$out_dir, recursive = TRUE)
+  boot <- file.path(s$out_dir, "Bootstrap")
+  Sys.setFileTime(file.path(boot, "populationEstimates.txt"), Sys.time() - 3000)
+  Sys.setFileTime(file.path(boot, "populationSummary.txt"), Sys.time() - 1000)
+  c(s, list(boot = boot))
+}
+
+test_that("a late tool run is judged against its results file, not the median", {
+  s <- local_bootstrap_run()
+  record_completion(s$run_dir, s$store, late = TRUE)
+  done <- jsonlite::read_json(file.path(s$run_dir, "completion", "done.json"))
+  expect_length(done$late_flags, 0L)
+  expect_equal(store_read(s$store)$runs$state, "recorded_late")
+  expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})
+
+test_that("a late tool run flags files written long after its results file", {
+  s <- local_bootstrap_run()
+  writeLines("x", file.path(s$boot, "extra.txt"))
+  Sys.setFileTime(file.path(s$boot, "extra.txt"), Sys.time() - 500)
+  record_completion(s$run_dir, s$store, late = TRUE)
+  done <- jsonlite::read_json(file.path(s$run_dir, "completion", "done.json"))
+  flagged <- vapply(done$late_flags, function(x) x$path, character(1))
+  expect_equal(flagged, "theoph/theoph/Bootstrap/extra.txt")
+  expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})

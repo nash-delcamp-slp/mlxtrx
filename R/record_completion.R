@@ -7,7 +7,9 @@
 # a Monolix tool run (`settings$tool`) that is the tool's results file.
 # Returns "recorded", or "claimed_elsewhere" when another process holds the
 # completion claim (nothing is written then). `late` marks a recording made
-# by someone other than the launching session; a retry is always late.
+# by someone other than the launching session; a retry is always late. A late
+# recording flags outputs written more than `late_tolerance` seconds after
+# the median output mtime, or for a tool run after its results file.
 # `until` is the submission time of a later run that may write the same
 # files (see next_submission()): outputs written at or after it may be that
 # run's, so they are flagged.
@@ -60,7 +62,19 @@ record_completion <- function(
     tz = "UTC"
   )
 
-  flagged <- if (late) late_output_files(files, mtimes, late_tolerance) else character()
+  flagged <- character()
+  if (late) {
+    # A tool run writes its sub-runs over minutes to hours and its results
+    # file last, so its outputs are judged against that file's mtime.
+    reference <- NULL
+    if (!is.null(tool) && !is.na(tool)) {
+      results <- handler$result_files(output_dir, files, tool = tool)
+      if (length(results) > 0L) {
+        reference <- max(mtimes[files %in% results])
+      }
+    }
+    flagged <- late_output_files(files, mtimes, late_tolerance, reference)
+  }
   if (!is.null(until)) {
     flagged <- union(flagged, files[mtimes >= until])
   }
@@ -114,12 +128,13 @@ run_output_files <- function(output_dir, tool = NULL) {
   file.path(output_dir, rel[keep])
 }
 
-# Outputs written more than `tolerance` seconds after the median output mtime.
-late_output_files <- function(files, mtimes, tolerance) {
+# Outputs written more than `tolerance` seconds after `reference`, by default
+# the median output mtime.
+late_output_files <- function(files, mtimes, tolerance, reference = NULL) {
   if (length(files) == 0L) {
     return(character())
   }
-  reference <- stats::median(mtimes)
+  reference <- reference %||% stats::median(mtimes)
   files[as.numeric(difftime(mtimes, reference, units = "secs")) > tolerance]
 }
 
