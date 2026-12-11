@@ -24,7 +24,8 @@ output files in the data. Default is \code{FALSE}.}
 incomplete or \code{"no_results"} runs). Default is \code{FALSE}.}
 
 \item{latest_only}{Logical scalar. Whether to return only the latest run
-(by \code{submitted_at}) for each project file. Default is \code{FALSE}.}
+(by \code{submitted_at}) for each project file and tool, so a model's
+estimation run and its tool runs are all kept. Default is \code{FALSE}.}
 
 \item{include_summary}{Logical scalar. Whether to include the statistics
 parsed from the run's results (\code{summary.txt} for Monolix, the result

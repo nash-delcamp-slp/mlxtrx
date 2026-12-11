@@ -12,7 +12,8 @@
 #'   `completed_at` is missing or the run finished without results (i.e., failed,
 #'   incomplete or `"no_results"` runs). Default is `FALSE`.
 #' @param latest_only Logical scalar. Whether to return only the latest run
-#'   (by `submitted_at`) for each project file. Default is `FALSE`.
+#'   (by `submitted_at`) for each project file and tool, so a model's
+#'   estimation run and its tool runs are all kept. Default is `FALSE`.
 #' @param include_summary Logical scalar. Whether to include the statistics
 #'   parsed from the run's results (`summary.txt` for Monolix, the result
 #'   tables for PKanalix, the `Simulation/` and `Endpoints/` files for
@@ -88,7 +89,11 @@ runs_data <- function(
     ]
   }
   if (latest_only) {
-    runs <- latest_by(runs, runs$project_path, runs$submitted_at)
+    runs <- latest_by(
+      runs,
+      model_tool_key(path_key(runs$project_path), runs$tool),
+      runs$submitted_at
+    )
   }
 
   if (nrow(runs) == 0) {
@@ -123,6 +128,7 @@ runs_data <- function(
     "bic",
     "ca_cost",
     "n_individuals",
+    "n_runs",
     "n_doses",
     "summary_extracted_at"
   )
