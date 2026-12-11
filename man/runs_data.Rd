@@ -57,7 +57,12 @@ parameter the columns \verb{be_<parameter>_ratio}, \verb{be_<parameter>_ci_lower
 \verb{be_<parameter>_ci_upper} and \verb{be_<parameter>_bioequivalent} (logical).
 A run with more than one formulation gets
 \verb{be_<formulation>_<parameter>_...} columns. For Simulx, \code{tasks}
-(\code{"simulation"}, \code{"simulation,endpoint"}). Columns of the other tools
+(\code{"simulation"}, \code{"simulation,endpoint"}). For Monolix tool runs
+(\code{tool} is \code{"assessment"}, \code{"bootstrap"} or \code{"modelBuilding"}), \code{n_runs}
+is the number of runs inside the tool run (assessment runs, bootstrap
+replicates, model-building candidates), and for model building \code{ofv}
+(-2LL) and \code{bicc} are those of the candidate with the lowest BICc.
+\code{n_runs} is \code{NA} for estimation runs and the other tools. Columns of the other tools
 are \code{NA}. Characters in \verb{<type>}, \verb{<parameter>} and \verb{<formulation>}
 other than letters, digits and \verb{_} are replaced by \verb{_}, so \code{"obsid 1"}
 gives \code{n_obs_obsid_1}.

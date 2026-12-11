@@ -43,7 +43,12 @@
 #'   `be_<parameter>_ci_upper` and `be_<parameter>_bioequivalent` (logical).
 #'   A run with more than one formulation gets
 #'   `be_<formulation>_<parameter>_...` columns. For Simulx, `tasks`
-#'   (`"simulation"`, `"simulation,endpoint"`). Columns of the other tools
+#'   (`"simulation"`, `"simulation,endpoint"`). For Monolix tool runs
+#'   (`tool` is `"assessment"`, `"bootstrap"` or `"modelBuilding"`), `n_runs`
+#'   is the number of runs inside the tool run (assessment runs, bootstrap
+#'   replicates, model-building candidates), and for model building `ofv`
+#'   (-2LL) and `bicc` are those of the candidate with the lowest BICc.
+#'   `n_runs` is `NA` for estimation runs and the other tools. Columns of the other tools
 #'   are `NA`. Characters in `<type>`, `<parameter>` and `<formulation>`
 #'   other than letters, digits and `_` are replaced by `_`, so `"obsid 1"`
 #'   gives `n_obs_obsid_1`.
