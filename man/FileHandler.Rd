@@ -126,7 +126,7 @@ Result files of a run into \code{output_dir}: the files this
 handler parses into \code{summary.json}. The default is \code{summary.txt} in
 the output directory.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{FileHandler$result_files(output_dir, files = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{FileHandler$result_files(output_dir, files = NULL, tool = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -136,6 +136,8 @@ the output directory.
 
 \item{\code{files}}{Character vector of candidate file paths, such as the
 recorded outputs of a run. \code{NULL} (default) looks in \code{output_dir}.}
+
+\item{\code{tool}}{Monolix tool the run launched, or \code{NULL}; ignored here}
 }
 \if{html}{\out{</div>}}
 }
@@ -150,13 +152,15 @@ The result files among \code{files}, or those that exist in
 \subsection{Method \code{parse_results()}}{
 Parse result files into the content of \code{summary.json}
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{FileHandler$parse_results(files)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{FileHandler$parse_results(files, tool = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{files}}{Result files to parse, as returned by \code{result_files()}}
+
+\item{\code{tool}}{Monolix tool the run launched, or \code{NULL}; ignored here}
 }
 \if{html}{\out{</div>}}
 }

@@ -48,9 +48,10 @@ FileHandler <- R6::R6Class(
     #' @param output_dir Output directory of the run
     #' @param files Character vector of candidate file paths, such as the
     #'   recorded outputs of a run. `NULL` (default) looks in `output_dir`.
+    #' @param tool Monolix tool the run launched, or `NULL`; ignored here
     #' @return The result files among `files`, or those that exist in
     #'   `output_dir` when `files` is `NULL`
-    result_files = function(output_dir, files = NULL) {
+    result_files = function(output_dir, files = NULL, tool = NULL) {
       summary_path <- file.path(output_dir, "summary.txt")
       if (is.null(files)) {
         return(summary_path[file.exists(summary_path)])
@@ -60,8 +61,9 @@ FileHandler <- R6::R6Class(
 
     #' @description Parse result files into the content of `summary.json`
     #' @param files Result files to parse, as returned by `result_files()`
+    #' @param tool Monolix tool the run launched, or `NULL`; ignored here
     #' @return A list, or `NULL` when nothing could be parsed
-    parse_results = function(files) {
+    parse_results = function(files, tool = NULL) {
       if (length(files) == 0L) {
         return(NULL)
       }
@@ -76,6 +78,44 @@ MonolixHandler <- R6::R6Class(
   "MonolixHandler",
   inherit = FileHandler,
   public = list(
+    #' @description Result files of a run into `output_dir`: the files this
+    #'   handler parses into `summary.json`. Without a tool this is
+    #'   `summary.txt` in the output directory; with a tool it is the tool's
+    #'   results file (see `monolix_tools()`).
+    #' @param output_dir Output directory of the run
+    #' @param files Character vector of candidate file paths, such as the
+    #'   recorded outputs of a run. `NULL` (default) looks in `output_dir`.
+    #' @param tool Monolix tool the run launched, or `NULL` or `NA` for an
+    #'   estimation run
+    #' @return The result files among `files`, or those that exist in
+    #'   `output_dir` when `files` is `NULL`
+    result_files = function(output_dir, files = NULL, tool = NULL) {
+      if (is.null(tool) || is.na(tool)) {
+        return(super$result_files(output_dir, files))
+      }
+      tools <- monolix_tools()
+      path <- file.path(output_dir, tools$results_file[match(tool, tools$tool)])
+      if (is.null(files)) {
+        return(path[file.exists(path)])
+      }
+      files[fs::path_norm(files) == fs::path_norm(path)]
+    },
+
+    #' @description Parse result files into the content of `summary.json`
+    #' @param files Result files to parse, as returned by `result_files()`
+    #' @param tool Monolix tool the run launched, or `NULL` or `NA` for an
+    #'   estimation run
+    #' @return A list, or `NULL` when nothing could be parsed
+    parse_results = function(files, tool = NULL) {
+      if (is.null(tool) || is.na(tool)) {
+        return(super$parse_results(files))
+      }
+      if (length(files) == 0L) {
+        return(NULL)
+      }
+      parse_tool_results(tool, dirname(files[[1]]))
+    },
+
     #' @description Parse project file and extract metadata
     #' @param path Path to project file
     parse_file = function(path) {
@@ -360,9 +400,10 @@ SimulxHandler <- R6::R6Class(
     #' @param output_dir Output directory of the run
     #' @param files Character vector of candidate file paths, such as the
     #'   recorded outputs of a run. `NULL` (default) looks in `output_dir`.
+    #' @param tool Not used; accepted for the interface of `MonolixHandler`
     #' @return The result files among `files`, or those that exist in
     #'   `output_dir` when `files` is `NULL`
-    result_files = function(output_dir, files = NULL) {
+    result_files = function(output_dir, files = NULL, tool = NULL) {
       if (is.null(files)) {
         files <- list.files(
           file.path(output_dir, c("Simulation", "Endpoints")),
@@ -380,9 +421,10 @@ SimulxHandler <- R6::R6Class(
     #' @description Parse Simulx result files into the content of
     #'   `summary.json`: the tasks with results
     #' @param files Result files, as returned by `result_files()`
+    #' @param tool Not used; accepted for the interface of `MonolixHandler`
     #' @return A list with `summary_stats` (`tasks`) and `observations`
     #'   (empty), or `NULL` when `files` is empty
-    parse_results = function(files) {
+    parse_results = function(files, tool = NULL) {
       if (length(files) == 0L) {
         return(NULL)
       }
@@ -441,9 +483,10 @@ PkanalixHandler <- R6::R6Class(
     #' @param output_dir Output directory of the run
     #' @param files Character vector of candidate file paths, such as the
     #'   recorded outputs of a run. `NULL` (default) looks in `output_dir`.
+    #' @param tool Not used; accepted for the interface of `MonolixHandler`
     #' @return The result files among `files`, or those that exist in
     #'   `output_dir` when `files` is `NULL`
-    result_files = function(output_dir, files = NULL) {
+    result_files = function(output_dir, files = NULL, tool = NULL) {
       results_dir <- file.path(output_dir, "PKanalix", "IndividualParameters")
       if (is.null(files)) {
         files <- list.files(results_dir, recursive = TRUE, full.names = TRUE)
@@ -464,10 +507,11 @@ PkanalixHandler <- R6::R6Class(
     #' @description Parse PKanalix result files into the content of
     #'   `summary.json`
     #' @param files Result files to parse, as returned by `result_files()`
+    #' @param tool Not used; accepted for the interface of `MonolixHandler`
     #' @return A list with `summary_stats`, `observations` (empty) and
     #'   `bioequivalence` (one entry per formulation and parameter), or `NULL`
     #'   when the files cannot be parsed
-    parse_results = function(files) {
+    parse_results = function(files, tool = NULL) {
       if (length(files) == 0L) {
         return(NULL)
       }

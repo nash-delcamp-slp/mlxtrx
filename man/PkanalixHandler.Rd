@@ -78,7 +78,7 @@ Result files of a run into \code{output_dir}: the individual
 parameter tables of NCA and CA, the CA cost table and the
 bioequivalence confidence interval tables
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{PkanalixHandler$result_files(output_dir, files = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{PkanalixHandler$result_files(output_dir, files = NULL, tool = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -88,6 +88,8 @@ bioequivalence confidence interval tables
 
 \item{\code{files}}{Character vector of candidate file paths, such as the
 recorded outputs of a run. \code{NULL} (default) looks in \code{output_dir}.}
+
+\item{\code{tool}}{Not used; accepted for the interface of \code{MonolixHandler}}
 }
 \if{html}{\out{</div>}}
 }
@@ -103,13 +105,15 @@ The result files among \code{files}, or those that exist in
 Parse PKanalix result files into the content of
 \code{summary.json}
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{PkanalixHandler$parse_results(files)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{PkanalixHandler$parse_results(files, tool = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{files}}{Result files to parse, as returned by \code{result_files()}}
+
+\item{\code{tool}}{Not used; accepted for the interface of \code{MonolixHandler}}
 }
 \if{html}{\out{</div>}}
 }

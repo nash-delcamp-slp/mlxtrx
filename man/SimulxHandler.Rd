@@ -66,7 +66,7 @@ Get expected output directory
 Result files of a run into \code{output_dir}: the files under
 \verb{Simulation/} and \verb{Endpoints/}
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{SimulxHandler$result_files(output_dir, files = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{SimulxHandler$result_files(output_dir, files = NULL, tool = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -76,6 +76,8 @@ Result files of a run into \code{output_dir}: the files under
 
 \item{\code{files}}{Character vector of candidate file paths, such as the
 recorded outputs of a run. \code{NULL} (default) looks in \code{output_dir}.}
+
+\item{\code{tool}}{Not used; accepted for the interface of \code{MonolixHandler}}
 }
 \if{html}{\out{</div>}}
 }
@@ -91,13 +93,15 @@ The result files among \code{files}, or those that exist in
 Parse Simulx result files into the content of
 \code{summary.json}: the tasks with results
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{SimulxHandler$parse_results(files)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{SimulxHandler$parse_results(files, tool = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{files}}{Result files, as returned by \code{result_files()}}
+
+\item{\code{tool}}{Not used; accepted for the interface of \code{MonolixHandler}}
 }
 \if{html}{\out{</div>}}
 }

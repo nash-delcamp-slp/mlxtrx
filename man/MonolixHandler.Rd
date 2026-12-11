@@ -15,6 +15,8 @@ Monolix file handler
 \section{Methods}{
 \subsection{Public methods}{
 \itemize{
+\item \href{#method-MonolixHandler-result_files}{\code{MonolixHandler$result_files()}}
+\item \href{#method-MonolixHandler-parse_results}{\code{MonolixHandler$parse_results()}}
 \item \href{#method-MonolixHandler-parse_file}{\code{MonolixHandler$parse_file()}}
 \item \href{#method-MonolixHandler-get_input_files}{\code{MonolixHandler$get_input_files()}}
 \item \href{#method-MonolixHandler-get_output_dir}{\code{MonolixHandler$get_output_dir()}}
@@ -27,11 +29,62 @@ Monolix file handler
 <details open><summary>Inherited methods</summary>
 <ul>
 <li><span class="pkg-link" data-pkg="mlxtrx" data-topic="FileHandler" data-id="can_monitor"><a href='../../mlxtrx/html/FileHandler.html#method-FileHandler-can_monitor'><code>mlxtrx::FileHandler$can_monitor()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlxtrx" data-topic="FileHandler" data-id="parse_results"><a href='../../mlxtrx/html/FileHandler.html#method-FileHandler-parse_results'><code>mlxtrx::FileHandler$parse_results()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlxtrx" data-topic="FileHandler" data-id="result_files"><a href='../../mlxtrx/html/FileHandler.html#method-FileHandler-result_files'><code>mlxtrx::FileHandler$result_files()</code></a></span></li>
 </ul>
 </details>
 }}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MonolixHandler-result_files"></a>}}
+\if{latex}{\out{\hypertarget{method-MonolixHandler-result_files}{}}}
+\subsection{Method \code{result_files()}}{
+Result files of a run into \code{output_dir}: the files this
+handler parses into \code{summary.json}. Without a tool this is
+\code{summary.txt} in the output directory; with a tool it is the tool's
+results file (see \code{monolix_tools()}).
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{MonolixHandler$result_files(output_dir, files = NULL, tool = NULL)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{output_dir}}{Output directory of the run}
+
+\item{\code{files}}{Character vector of candidate file paths, such as the
+recorded outputs of a run. \code{NULL} (default) looks in \code{output_dir}.}
+
+\item{\code{tool}}{Monolix tool the run launched, or \code{NULL} or \code{NA} for an
+estimation run}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The result files among \code{files}, or those that exist in
+\code{output_dir} when \code{files} is \code{NULL}
+}
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-MonolixHandler-parse_results"></a>}}
+\if{latex}{\out{\hypertarget{method-MonolixHandler-parse_results}{}}}
+\subsection{Method \code{parse_results()}}{
+Parse result files into the content of \code{summary.json}
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{MonolixHandler$parse_results(files, tool = NULL)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{files}}{Result files to parse, as returned by \code{result_files()}}
+
+\item{\code{tool}}{Monolix tool the run launched, or \code{NULL} or \code{NA} for an
+estimation run}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+A list, or \code{NULL} when nothing could be parsed
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-MonolixHandler-parse_file"></a>}}
 \if{latex}{\out{\hypertarget{method-MonolixHandler-parse_file}{}}}

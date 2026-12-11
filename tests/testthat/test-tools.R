@@ -88,3 +88,36 @@ test_that("mono() rejects an invalid tool before writing to the store", {
   )
   expect_false(dir.exists(e$store))
 })
+
+test_that("parse_tool_results() summarises an assessment", {
+  dir <- test_path("fixtures", "tools", "Assessment")
+  stats <- parse_tool_results("assessment", dir)$summary_stats
+  expect_equal(stats$tool, "assessment")
+  expect_equal(stats$n_runs, 2L)
+  expect_true(is.na(stats$ofv))
+  expect_true(is.na(stats$bicc))
+})
+
+test_that("parse_tool_results() counts bootstrap runs, NA without the estimates", {
+  dir <- test_path("fixtures", "tools", "Bootstrap")
+  expect_equal(parse_tool_results("bootstrap", dir)$summary_stats$n_runs, 5L)
+
+  copy <- withr::local_tempdir()
+  file.copy(file.path(dir, "populationSummary.txt"), copy)
+  res <- parse_tool_results("bootstrap", copy)
+  expect_false(is.null(res))
+  expect_true(is.na(res$summary_stats$n_runs))
+})
+
+test_that("parse_tool_results() takes the lowest BICc model of a model building", {
+  dir <- test_path("fixtures", "tools", "ModelBuilding")
+  stats <- parse_tool_results("modelBuilding", dir)$summary_stats
+  expect_equal(stats$n_runs, 3L)
+  expect_equal(stats$ofv, 330.12)
+  expect_equal(stats$bicc, 365.10)
+})
+
+test_that("parse_tool_results() is NULL without the results file", {
+  expect_null(parse_tool_results("assessment", withr::local_tempdir()))
+  expect_null(parse_tool_results("modelBuilding", withr::local_tempdir()))
+})

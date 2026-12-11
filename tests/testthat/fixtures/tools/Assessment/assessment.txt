@@ -1,0 +1,4 @@
+Parameters,Run_1,Run_2
+ka_pop,1.10,1.12
+V_pop,7.50,7.45
+Cl_pop,0.20,0.21

@@ -80,3 +80,73 @@ is_tool_subrun_project <- function(path) {
     ignore.case = TRUE
   )
 }
+
+# Summary of a tool's results in `tool_dir` (the tool's results folder):
+# `list(summary_stats = list(tool, n_runs, ofv, bicc))`, or `NULL` when the
+# results file is missing or unreadable. `ofv` and `bicc` are those of the
+# model with the lowest BICc for `modelBuilding` and `NA` otherwise.
+#' @noRd
+parse_tool_results <- function(tool, tool_dir) {
+  tools <- monolix_tools()
+  results_file <- file.path(
+    tool_dir,
+    basename(tools$results_file[match(tool, tools$tool)])
+  )
+  if (!file.exists(results_file)) {
+    return(NULL)
+  }
+  stats <- list(tool = tool, n_runs = NA_integer_, ofv = NA_real_, bicc = NA_real_)
+  parsed <- tryCatch(
+    switch(
+      tool,
+      assessment = list(n_runs = count_header_runs(results_file, "^Run_[0-9]+$")),
+      bootstrap = list(n_runs = count_header_runs(
+        file.path(tool_dir, "populationEstimates.txt"),
+        "^Run[0-9]+$"
+      )),
+      modelBuilding = parse_model_building(results_file)
+    ),
+    error = function(e) NULL,
+    warning = function(w) NULL
+  )
+  if (is.null(parsed)) {
+    return(NULL)
+  }
+  stats[names(parsed)] <- parsed
+  list(summary_stats = stats)
+}
+
+# Number of columns of the CSV header of `path` matching `pattern`; `NA` when
+# the file does not exist.
+#' @noRd
+count_header_runs <- function(path, pattern) {
+  if (!file.exists(path)) {
+    return(NA_integer_)
+  }
+  header <- strsplit(readLines(path, n = 1L, warn = FALSE), ",", fixed = TRUE)[[1]]
+  sum(grepl(pattern, trimws(header)))
+}
+
+# Number of models in a `modelBuilding.txt` and the -2LL and BICc of the one
+# with the lowest BICc.
+#' @noRd
+parse_model_building <- function(path) {
+  lines <- readLines(path, warn = FALSE)
+  starts <- grep("^Model [0-9]+\\s*$", lines)
+  if (length(starts) == 0L) {
+    stop("no models found", call. = FALSE)
+  }
+  ends <- c(starts[-1L] - 1L, length(lines))
+  value <- function(block, label) {
+    line <- grep(paste0("^", label, "\\s*:"), block, value = TRUE)[1L]
+    as.numeric(trimws(sub("^[^:]*:", "", line)))
+  }
+  blocks <- Map(function(s, e) lines[s:e], starts, ends)
+  ofv <- vapply(blocks, value, numeric(1), label = "-2 \\* LL")
+  bicc <- vapply(blocks, value, numeric(1), label = "BICc")
+  best <- which.min(bicc)
+  if (length(best) == 0L) {
+    stop("no BICc found", call. = FALSE)
+  }
+  list(n_runs = length(starts), ofv = ofv[[best]], bicc = bicc[[best]])
+}

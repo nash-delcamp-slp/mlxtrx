@@ -1,0 +1,28 @@
+Model Building History
+Model 1
+
+MODEL BUILDING RESULTS__________________________________________________________
+LOG-LIKELIHOOD
+
+-2 * LL              :   339.40
+BICc                 :   370.79
+
+
+Model 2
+
+MODEL BUILDING RESULTS__________________________________________________________
+LOG-LIKELIHOOD
+
+-2 * LL              :   330.12
+BICc                 :   365.10
+
+
+Model 3
+
+MODEL BUILDING RESULTS__________________________________________________________
+LOG-LIKELIHOOD
+
+-2 * LL              :   335.00
+BICc                 :   368.20
+
+
