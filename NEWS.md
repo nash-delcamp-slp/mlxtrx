@@ -4,23 +4,32 @@
 
 * Runs started with `mono(tool = )` are judged per model and tool. A tool
   run never hides the model's estimation run, and an estimation run never
-  hides a tool run.
+  hides a tool run. A run recorded with a tool Monolix 2024R1 rejects (such
+  as `"convergenceAssessment"`) counts as an estimation run.
 * A tool run succeeds when the tool's results file is written
   (`Assessment/assessment.txt`, `Bootstrap/populationSummary.txt` or
   `ModelBuilding/modelBuilding.txt`), and records only its tool folder.
-  `runs_data()` gains `n_runs`, the number of runs inside the tool run (assessment runs, bootstrap replicates, model-building candidates), and
+  `runs_data()` gains `n_runs`, the number of runs inside the tool run
+  (assessment runs, bootstrap replicates, model-building candidates), and
   for model building `ofv` and `bicc` of the model with the lowest finite
   BICc (`NA` when Monolix writes `nan` for every model).
 * `run_status()`, `check_completion_status()`, `check_project_file_status()`
   and `archive_run()` gain a `tool` column (`NA` for an estimation run and
   for PKanalix and Simulx).
+* `run_status()`, `check_completion_status()` and
+  `check_project_file_status()` give one row per model and tool, so a model
+  with tool runs has more than one row.
+* `runs_data(latest_only = TRUE)` keeps the latest run of each model and
+  tool.
 * `mono()` rejects a `tool` other than `"assessment"`, `"bootstrap"` and
   `"modelBuilding"` (Monolix 2024R1) before launching anything.
 * A relative `output_dir` is resolved against the project file's folder,
   also on a first run, as Monolix does.
 * Directory scans skip the project files of the runs inside a tool run.
-* `archive_run()` archives a bootstrap's estimation run with it, and stops
-  naming the model when that run is not clean.
+* `archive_run()` archives a bootstrap's estimation run with it, and stops,
+  naming the model, when that run is not clean.
+* `archive_run()` skips a model that has no run, with a message naming it,
+  in place of an error.
 * `restore_run()` reports `"already_present"` for a file under `to` that
   already has the archived content and leaves it in place, so a model's
   estimation and its bootstrap restore into one folder. A file with other
