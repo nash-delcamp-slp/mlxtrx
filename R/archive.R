@@ -8,12 +8,13 @@
 #'
 #' Which runs: the latest run of each row (model and tool) [run_status()]
 #' returns for `path`. A row without a run (`"never_run"`, e.g. the
-#' estimation row of a model that only ran an assessment) is skipped. A
-#' bootstrap reads its model's estimation results, so archiving a bootstrap
-#' row, also through one of its output files, archives the model's latest
-#' estimation run too; that run must exist and be `"clean"` or
-#' `"clean_late"` (or already archived), otherwise nothing is written and the
-#' error names the model and the estimation's condition.
+#' estimation row of a model that only ran an assessment) is skipped; a model
+#' with no run at all gets a message naming it. A bootstrap reads its model's
+#' estimation results, so archiving a bootstrap row, also through one of its
+#' output files, archives the model's latest estimation run too; that run
+#' must exist and be `"clean"` or `"clean_late"` (or already archived),
+#' otherwise nothing is written and the error names the model and the
+#' estimation's condition.
 #'
 #' What is archived, for each run: the project file, every recorded input
 #' (model, data, other referenced files and the `config` file; Monolix library
@@ -76,7 +77,9 @@ archive_run <- function(
   status <- run_status(path, store)
   status$model <- ifelse(is.na(status$project_file), status$path, status$project_file)
   status <- status[!duplicated(model_tool_key(status$model, status$tool)), , drop = FALSE]
-  status <- status[!(is.na(status$run_id) & status$condition == "never_run"), , drop = FALSE]
+  unrun <- is.na(status$run_id) & status$condition == "never_run"
+  never_run <- setdiff(status$model[unrun], status$model[!unrun])
+  status <- status[!unrun, , drop = FALSE]
   data <- store_read(store)
   is_done <- function(run_id) {
     run_dir <- data$runs$run_dir[match(run_id, data$runs$run_id)]
@@ -94,6 +97,9 @@ archive_run <- function(
       paste0("  ", label[bad], " (", status$condition[bad], ")", collapse = "\n"),
       call. = FALSE
     )
+  }
+  for (model in never_run) {
+    message(model, " has no recorded run; nothing archived for it")
   }
   status <- archive_with_estimations(status, store, is_done)
   run_dirs <- data$runs$run_dir[match(status$run_id, data$runs$run_id)]

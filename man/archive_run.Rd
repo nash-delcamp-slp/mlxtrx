@@ -38,12 +38,13 @@ also archives its model's estimation run.
 \details{
 Which runs: the latest run of each row (model and tool) \code{\link[=run_status]{run_status()}}
 returns for \code{path}. A row without a run (\code{"never_run"}, e.g. the
-estimation row of a model that only ran an assessment) is skipped. A
-bootstrap reads its model's estimation results, so archiving a bootstrap
-row, also through one of its output files, archives the model's latest
-estimation run too; that run must exist and be \code{"clean"} or
-\code{"clean_late"} (or already archived), otherwise nothing is written and the
-error names the model and the estimation's condition.
+estimation row of a model that only ran an assessment) is skipped; a model
+with no run at all gets a message naming it. A bootstrap reads its model's
+estimation results, so archiving a bootstrap row, also through one of its
+output files, archives the model's latest estimation run too; that run
+must exist and be \code{"clean"} or \code{"clean_late"} (or already archived),
+otherwise nothing is written and the error names the model and the
+estimation's condition.
 
 What is archived, for each run: the project file, every recorded input
 (model, data, other referenced files and the \code{config} file; Monolix library

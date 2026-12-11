@@ -150,15 +150,21 @@ test_that("refuses unclean: checks every model before writing anything", {
   expect_false(file.exists(file.path(s$run_dirs[["r1"]], "archive.json")))
 })
 
-test_that("a model never run is skipped", {
+test_that("a model never run is skipped with a message naming it", {
   s <- local_archive_store()
   never <- file.path(s$root, "theoph", "never.mlxtran")
   file.copy(s$project, never)
-  res <- suppressMessages(archive_run(c(s$project, never), store = s$store))
+  expect_message(
+    res <- archive_run(c(s$project, never), store = s$store),
+    "never\\.mlxtran has no recorded run; nothing archived for it"
+  )
   expect_identical(res$run_id, "r1")
   expect_true(file.exists(file.path(s$run_dirs[["r1"]], "archive.json")))
 
-  res <- suppressMessages(archive_run(never, store = s$store))
+  expect_message(
+    res <- archive_run(never, store = s$store),
+    "never\\.mlxtran has no recorded run; nothing archived for it"
+  )
   expect_equal(nrow(res), 0L)
   expect_named(res, c("project_file", "tool", "run_id", "n_files", "n_new", "bytes_new"))
 })
@@ -335,7 +341,7 @@ test_that("a model with only an assessment archives the assessment run", {
   archive_mono_quiet(e, p, "assessment")
   runs <- store_read(e$store)$runs
 
-  res <- suppressMessages(archive_run(p, store = e$store))
+  expect_no_message(res <- archive_run(p, store = e$store))
   expect_equal(nrow(res), 1L)
   expect_equal(res$tool, "assessment")
   expect_equal(res$run_id, runs$run_id)
