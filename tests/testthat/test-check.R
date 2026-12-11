@@ -89,6 +89,29 @@ test_that("check_completion_status: no_runs for a never-run project, without wri
   expect_false(dir.exists(store))
 })
 
+test_that("directory scans leave out the project files of tool sub-runs", {
+  dir <- withr::local_tempdir()
+  make_file <- function(...) {
+    path <- file.path(dir, ...)
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    file.create(path)
+  }
+  make_file("m.mlxtran")
+  make_file("m", "ModelBuilding", "ModelBuilding_001", "ModelBuilding_001.mlxtran")
+  make_file("m", "Assessment", "Assessment_001", "Assessment_001.mlxtran")
+  make_file("other", "Assessment", "keep.mlxtran")
+
+  files <- find_project_files(dir, c("mlxtran", "pkx", "smlx"))
+  expect_equal(
+    sort(basename(files)),
+    sort(c("keep.mlxtran", "m.mlxtran"))
+  )
+
+  store <- file.path(dir, ".mlxtrx")
+  res <- check_completion_status(dir, store = store)
+  expect_equal(nrow(res), 2L)
+})
+
 test_that("check_completion_status: completed, completed_late and incomplete", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_completion_status(s$root, store = s$store)

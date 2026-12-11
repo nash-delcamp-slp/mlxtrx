@@ -337,15 +337,17 @@ check_output_files <- function(
   )
 }
 
-# Project files under `directory`, as path_key() paths.
+# Project files under `directory`, as path_key() paths, without the sub-run
+# projects Monolix writes inside a tool run (see is_tool_subrun_project()).
 find_project_files <- function(directory, ext) {
-  path_key(list.files(
+  files <- path_key(list.files(
     directory,
     pattern = paste0("\\.", ext, "$", collapse = "|"),
     full.names = TRUE,
     recursive = TRUE,
     ignore.case = TRUE
   ))
+  files[!is_tool_subrun_project(files)]
 }
 
 # Comparable form of a path: absolute, symlinks resolved where the file
