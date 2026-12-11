@@ -31,8 +31,12 @@ comma-separated, most serious first (NA if none)
 \item \code{details} (character): Short notes behind the conditions,
 separated by \code{"; "}. A failed or unfinished run's state comes first
 (\code{"submit failed"}, \code{"no results"}, \code{"completion not recorded"} or
-\code{"completion crashed"}), then the files, named relative to the folder
-that holds the store where possible, e.g.
+\code{"completion crashed"}). For a grid run without results, the last
+line of the job's stderr file (\verb{<project file>.e<job_id>}, next to
+the project file) that is not a warning follows, e.g.
+\code{"job stderr (run1.mlxtran.e123): FATAL: ..."}. Then come the files,
+named relative to the folder that holds the store where possible,
+e.g.
 \code{"data/pk.csv modified; run1/summary.txt missing"}; \code{"recorded late"}
 for \code{"clean_late"}; for an untracked path that only older runs
 recorded, \code{"recorded only by an older run (<run_id>)"} naming the
