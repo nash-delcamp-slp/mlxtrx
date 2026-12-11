@@ -521,7 +521,7 @@ restore_run <- function(
   }, logical(1))
   if (any(exists & !present)) {
     stop(
-      "Files already exist in `to`; nothing was restored:\n",
+      "Files with other content already exist in `to`; nothing was restored:\n",
       paste0("  ", chosen$restored_to[exists & !present], collapse = "\n"),
       call. = FALSE
     )

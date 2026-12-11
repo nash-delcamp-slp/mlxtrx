@@ -371,7 +371,10 @@ test_that("an existing target with other content still blocks the restore", {
   writeBin(bytes, restored)
   before <- files_under(to)
 
-  err <- expect_error(restore_run(boot, to, store = e$store), "Files already exist")
+  err <- expect_error(
+    restore_run(boot, to, store = e$store),
+    "Files with other content already exist in `to`; nothing was restored"
+  )
   expect_match(conditionMessage(err), "theoph.mlxtran", fixed = TRUE)
   expect_no_match(conditionMessage(err), "populationSummary", fixed = TRUE)
   expect_identical(files_under(to), before)
