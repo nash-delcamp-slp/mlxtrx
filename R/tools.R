@@ -64,23 +64,38 @@ validate_tool <- function(tool, path) {
   invisible(TRUE)
 }
 
-# Identifies a model and tool together; an `NA` tool is an estimation run.
+# The tool a recorded run launched: its recorded `tool` when that is one of
+# monolix_tools(), otherwise `NA`. Monolix 2024R1 aborts on any other tool, so
+# a run recorded with one counts as an estimation run.
+#' @noRd
+run_tool <- function(tool) {
+  if (is.null(tool)) {
+    return(NA_character_)
+  }
+  tools <- monolix_tools()$tool
+  tools[match(tool, tools)]
+}
+
+# Identifies a model and tool together; an `NA` tool is an estimation run, and
+# so is a tool that run_tool() does not keep.
 #' @noRd
 model_tool_key <- function(project_file, tool) {
+  tool <- run_tool(tool)
   paste(project_file, ifelse(is.na(tool), "", tool), sep = "\u001f")
 }
 
 # Rows (project_file, tool) of the models in `project_files`: an estimation
-# row (`tool = NA`) for each, plus one row per tool among `runs` (with
-# `project_path` and `tool`) of that project file. Ordered by project file,
-# then the estimation row, then tool alphabetically.
+# row (`tool = NA`) for each, plus one row per tool (see run_tool()) among
+# `runs` (with `project_path` and `tool`) of that project file. Ordered by
+# project file, then the estimation row, then tool alphabetically.
 #' @noRd
 model_rows <- function(project_files, runs) {
   project_files <- unique(project_files)
   keys <- path_key(runs$project_path)
+  run_tools <- run_tool(runs$tool)
   tools <- lapply(project_files, function(pf) {
-    hit <- !is.na(keys) & keys == pf & !is.na(runs$tool)
-    c(NA_character_, sort(unique(runs$tool[hit])))
+    hit <- !is.na(keys) & keys == pf & !is.na(run_tools)
+    c(NA_character_, sort(unique(run_tools[hit])))
   })
   rows <- data.frame(
     project_file = rep(project_files, lengths(tools)),

@@ -141,12 +141,14 @@ finalize_run <- function(run, store, queued, all_runs) {
 # A Monolix tool run records only its tool folder, which only a run of the
 # same tool writes, so for a tool run only later runs of that tool count. An
 # estimation run's files can be touched by any later run of the model, such
-# as `.Internals/state.dat` by a tool run, so every later run counts.
+# as `.Internals/state.dat` by a tool run, so every later run counts. Tools
+# are those of run_tool().
 next_submission <- function(run, all_runs) {
   same <- all_runs$project_path %in% run$project_path |
     all_runs$output_dir %in% stats::na.omit(run$output_dir)
-  if (!is.na(run$tool)) {
-    same <- same & all_runs$tool %in% run$tool
+  tool <- run_tool(run$tool)
+  if (!is.na(tool)) {
+    same <- same & run_tool(all_runs$tool) %in% tool
   }
   later <- all_runs$submitted_at[
     same & all_runs$submitted_at > run$submitted_at
@@ -156,13 +158,13 @@ next_submission <- function(run, all_runs) {
 }
 
 # Whether the output directory saved at launch holds a result file of the
-# run's project type, or of its Monolix tool for a tool run.
+# run's project type, or of its Monolix tool (see run_tool()) for a tool run.
 run_has_result_files <- function(run) {
   if (is.na(run$output_dir)) {
     return(FALSE)
   }
   handler <- suppressMessages(get_file_handler(tools::file_ext(run$project_path)))
-  length(handler$result_files(run$output_dir, tool = run$tool)) > 0L
+  length(handler$result_files(run$output_dir, tool = run_tool(run$tool))) > 0L
 }
 
 report_finalize_counts <- function(result) {

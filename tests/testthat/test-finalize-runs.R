@@ -300,3 +300,19 @@ test_that("a tool run's result files are its tool's results file", {
   expect_false(run_has_result_files(run[2, ]))
   expect_false(run_has_result_files(run[3, ]))
 })
+
+test_that("a run with a tool Monolix rejects is finalized as an estimation run", {
+  t0 <- as.POSIXct("2026-12-01 10:00:00", tz = "UTC")
+  out <- withr::local_tempdir()
+  file.create(file.path(out, "summary.txt"))
+  all_runs <- data.frame(
+    run_id = c("bad1", "boot1", "est1"),
+    project_path = "/p/m.mlxtran",
+    output_dir = out,
+    tool = c("convergenceAssessment", "bootstrap", NA),
+    submitted_at = t0 + c(0, 60, 120),
+    stringsAsFactors = FALSE
+  )
+  expect_equal(next_submission(all_runs[1, ], all_runs), t0 + 60)
+  expect_true(run_has_result_files(all_runs[1, ]))
+})

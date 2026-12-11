@@ -4,7 +4,8 @@
 # outputs' summary.txt header, when one is found. Outputs are read from the
 # output directory saved in run.json at launch (see run_output_files()). Only
 # result files that are recorded outputs and are not flagged are parsed; for
-# a Monolix tool run (`settings$tool`) that is the tool's results file.
+# a Monolix tool run (`settings$tool`, see run_tool()) that is the tool's
+# results file.
 # Returns "recorded", or "claimed_elsewhere" when another process holds the
 # completion claim (nothing is written then). `late` marks a recording made
 # by someone other than the launching session; a retry is always late. A late
@@ -41,7 +42,7 @@ record_completion <- function(
   }
   handler <- get_file_handler(tools::file_ext(project_path))
   output_dir <- path_from_record(run$output_dir, root)
-  tool <- run$settings$tool
+  tool <- run_tool(run$settings$tool)
 
   # Everything above can fail on a malformed run.json; the claim comes after
   # it so such a failure leaves no completion folder.
@@ -67,7 +68,7 @@ record_completion <- function(
     # A tool run writes its sub-runs over minutes to hours and its results
     # file last, so its outputs are judged against that file's mtime.
     reference <- NULL
-    if (!is.null(tool) && !is.na(tool)) {
+    if (!is.na(tool)) {
       results <- handler$result_files(output_dir, files, tool = tool)
       if (length(results) > 0L) {
         reference <- max(mtimes[files %in% results])

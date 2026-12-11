@@ -95,7 +95,7 @@ run_status <- function(path = ".", store = default_store()) {
   files <- data$files[data$files$run_id %in% latest$run_id, , drop = FALSE]
   files$key <- path_key(files$path)
   files$project_file <- latest$project_file[match(files$run_id, latest$run_id)]
-  files$tool <- latest$tool[match(files$run_id, latest$run_id)]
+  files$tool <- run_tool(latest$tool[match(files$run_id, latest$run_id)])
   known <- data$files
   known$key <- path_key(known$path)
   known$submitted_at <- runs$submitted_at[match(known$run_id, runs$run_id)]

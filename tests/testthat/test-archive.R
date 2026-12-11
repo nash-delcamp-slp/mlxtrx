@@ -386,3 +386,29 @@ test_that("a bootstrap without an estimation run blocks archiving", {
   )
   expect_length(Sys.glob(file.path(e$store, "runs", "*", "archive.json")), 0L)
 })
+
+test_that("a run with a tool Monolix rejects is hidden by a later estimation run", {
+  root <- local_theoph_root()
+  # Monolix aborts on such a tool and writes no results.
+  rejected <- theoph_run_spec(root, "r1", submitted_at = Sys.time() - 7200)
+  rejected$run$settings$tool <- "convergenceAssessment"
+  rejected$completions$completion$outputs <- list()
+  rejected$completions$completion$summary <- NULL
+  estimation <- theoph_run_spec(root, "r2", submitted_at = Sys.time() - 3600)
+  s <- local_store_with_runs(list(rejected, estimation), root = root)
+  project <- theoph_paths(root)$project
+
+  res <- run_status(project, store = s$store)
+  expect_equal(res$tool, NA_character_)
+  expect_equal(res$run_id, "r2")
+  expect_equal(res$condition, "clean")
+  expect_equal(run_status(dirname(project), store = s$store)$run_id, "r2")
+  expect_equal(
+    check_completion_status(dirname(project), store = s$store)$status,
+    "completed"
+  )
+
+  archived <- suppressMessages(archive_run(project, store = s$store))
+  expect_identical(archived$run_id, "r2")
+  expect_true(file.exists(file.path(s$run_dirs[["r2"]], "archive.json")))
+})

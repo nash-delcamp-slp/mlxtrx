@@ -185,3 +185,25 @@ test_that("model_rows() gives an estimation row plus one row per tool run", {
 test_that("model_tool_key() of no models is empty", {
   expect_identical(model_tool_key(character(), character()), character())
 })
+
+test_that("run_tool() keeps the tools Monolix accepts and gives NA otherwise", {
+  expect_equal(
+    run_tool(c(NA, "bootstrap", "convergenceAssessment", "monolix", "Bootstrap")),
+    c(NA, "bootstrap", NA, NA, NA)
+  )
+  expect_identical(run_tool(NULL), NA_character_)
+})
+
+test_that("a run with a tool Monolix rejects keys and rows as an estimation run", {
+  expect_equal(
+    model_tool_key("m.mlxtran", "convergenceAssessment"),
+    model_tool_key("m.mlxtran", NA)
+  )
+  runs <- data.frame(
+    project_path = c("/m/a.mlxtran", "/m/a.mlxtran"),
+    tool = c("convergenceAssessment", "assessment"),
+    stringsAsFactors = FALSE
+  )
+  rows <- model_rows(path_key("/m/a.mlxtran"), runs)
+  expect_equal(rows$tool, c(NA, "assessment"))
+})

@@ -328,3 +328,16 @@ test_that("a late tool run flags files written long after its results file", {
   expect_equal(flagged, "theoph/theoph/Bootstrap/extra.txt")
   expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
 })
+
+test_that("a run with a tool Monolix rejects is recorded as an estimation run", {
+  s <- local_theoph_run()
+  set_run_tool(s, "convergenceAssessment")
+  expect_equal(record_completion(s$run_dir, s$store), "recorded")
+  res <- store_read(s$store)
+  expect_equal(res$runs$state, "recorded")
+  expect_equal(res$runs$tool, "convergenceAssessment")
+  expect_true(
+    file.path(s$out_dir, "summary.txt") %in% res$files$path[res$files$io_type == "output"]
+  )
+  expect_true(file.exists(file.path(s$run_dir, "completion", "summary.json")))
+})
