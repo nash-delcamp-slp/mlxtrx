@@ -584,7 +584,10 @@ monitor_jobs <- function(
             runs[[i]]$output_dir,
             store_root_dir(store)
           )
-          job_completed <- length(handler$result_files(output_dir)) > 0L
+          job_completed <- length(handler$result_files(
+            output_dir,
+            tool = runs[[i]]$settings$tool
+          )) > 0L
         }
       }
 

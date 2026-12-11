@@ -41,8 +41,9 @@ read_run_json <- function(store, run_id) {
 # $MLXTRX_FAKE_DIR/no_summary present it writes nothing. With `--tool <T>` it
 # touches `.Internals/state.dat` and copies $MLXTRX_FAKE_DIR/tools/<Folder>/
 # into `<Folder>/` (no top-level summary.txt); with
-# $MLXTRX_FAKE_DIR/no_tool_results present it only touches state.dat. With
-# $MLXTRX_FAKE_DIR/fail present it exits 255 without writing anything.
+# $MLXTRX_FAKE_DIR/no_tool_results present it only touches state.dat; an
+# unknown tool exits 2. With $MLXTRX_FAKE_DIR/fail present it exits 255
+# without writing anything.
 local_fake_monolix_sh <- function(.env = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = .env)
   cmd <- file.path(dir, "monolix.sh")
@@ -76,6 +77,7 @@ local_fake_monolix_sh <- function(.env = parent.frame()) {
       "    assessment) folder=Assessment ;;",
       "    bootstrap) folder=Bootstrap ;;",
       "    modelBuilding) folder=ModelBuilding ;;",
+      "    *) echo \"unknown tool $tool\"; exit 2 ;;",
       "  esac",
       "  mkdir -p \"$out/.Internals\"",
       "  touch \"$out/.Internals/state.dat\"",

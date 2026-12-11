@@ -331,7 +331,7 @@ test_that("giving up on a failing sq is reported once", {
     get_file_handler = function(ext) {
       list(
         can_monitor = function() TRUE,
-        result_files = function(output_dir, files = NULL) {
+        result_files = function(output_dir, files = NULL, tool = NULL) {
           polls <<- polls + 1L
           if (polls < 5L) character() else "summary.txt"
         }
@@ -529,4 +529,67 @@ test_that("a tool run does not record older files in its tool folder", {
   paths <- output_record_paths(e$store, id)
   expect_false("a/theoph/theoph/Assessment/Assessment_009/old.txt" %in% paths)
   expect_true("a/theoph/theoph/Assessment/assessment.txt" %in% paths)
+})
+
+test_that("a tool run without a job ID is recorded once its results file exists", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  out <- file.path(e$root, "a", "theoph", "theoph")
+  # An earlier estimation left its summary.txt in the output dir.
+  dir.create(out)
+  file.copy(file.path(e$fake, "summary.txt"), out)
+  # A non-grid command that returns at once and writes the assessment results
+  # a moment later, moving the finished folder in at once.
+  bin <- withr::local_tempdir()
+  cmd <- file.path(bin, "mono_direct")
+  writeLines(
+    c(
+      "#!/bin/sh",
+      "fake=\"$MLXTRX_FAKE_DIR\"",
+      paste0("out='", out, "'"),
+      "(",
+      "  sleep 1",
+      "  cp -R \"$fake/tools/Assessment\" \"$fake/staged\"",
+      "  mv \"$fake/staged\" \"$out/Assessment\"",
+      ") > /dev/null 2>&1 &",
+      "echo 'Results have been successfully loaded'"
+    ),
+    cmd
+  )
+  Sys.chmod(cmd, "755")
+  real <- monitor_jobs
+  local_mocked_bindings(monitor_jobs = function(...) {
+    real(..., poll_interval = 0.1)
+  })
+  setTimeLimit(elapsed = 30, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  suppressMessages(
+    id <- mono(
+      e$paths[1],
+      tool = "assessment",
+      cmd = cmd,
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  expect_equal(store_read(e$store)$runs$state, "recorded")
+  summary <- jsonlite::read_json(
+    file.path(e$store, "runs", id, "completion", "summary.json")
+  )
+  expect_equal(summary$summary_stats$n_runs, 2L)
+})
+
+test_that("the fake runners stop on an unknown tool", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  for (cmd in c("mono24", local_fake_monolix_sh())) {
+    out <- suppressWarnings(system2(
+      cmd,
+      c("-p", shQuote(e$paths[1]), "--tool", "nope"),
+      stdout = TRUE,
+      stderr = TRUE
+    ))
+    expect_equal(attr(out, "status"), 2L)
+    expect_true(any(grepl("unknown tool nope", out, fixed = TRUE)))
+  }
 })
