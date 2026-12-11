@@ -60,10 +60,17 @@ sim(
 
 - tool:
 
-  Character vector or `NULL`. Tool to launch assessment (`"monolix"`,
-  `"modelBuilding"`, `"bootstrap"`). Passed as `--tool` argument to the
-  Monolix command. If `NULL` (default), Monolix uses `"monolix"`. Should
-  be same length as `path`, length 1, or `NULL`.
+  Character vector or `NULL`. Monolix tool to launch: `"assessment"`
+  (convergence assessment), `"modelBuilding"` or `"bootstrap"`. Passed
+  as `--tool` argument to the Monolix command. If `NULL` (default),
+  Monolix runs the tasks saved in the project. Monolix 2024R1 stops with
+  "not a valid monolix perspective" for `"convergenceAssessment"`, the
+  value listed in its [command-line
+  documentation](https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line),
+  and for `"monolix"`. `"bootstrap"` needs the project's estimation
+  results: without them Monolix exits with status 0 and writes no
+  bootstrap results. Should be same length as `path`, length 1, or
+  `NULL`.
 
 - mode:
 
@@ -74,10 +81,15 @@ sim(
 
 - config:
 
-  Character vector or `NULL`. Configuration file path. Passed as
-  `--config` argument to the Monolix command, and recorded as an input
-  of the run (role `"config"`) so a later edit shows as a changed input.
-  Should be same length as `path`, length 1, or `NULL`.
+  Character vector or `NULL`. Path to a config file with settings for
+  `tool`, in a `[modelBuilding]`, `[assessment]` or `[bootstrap]` block.
+  Settings the file leaves out keep the values saved in the project, or
+  the Monolix defaults. A relative path is read from the working
+  directory, or next to the project file when it is not found there.
+  Passed as an absolute path in the `--config` argument to the Monolix
+  command, and recorded as an input of the run (role `"config"`) so a
+  later edit shows as a changed input. Should be same length as `path`,
+  length 1, or `NULL`.
 
 - cmd:
 

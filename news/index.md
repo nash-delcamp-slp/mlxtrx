@@ -1,5 +1,25 @@
 # Changelog
 
+## mlxtrx 0.2.1
+
+### Documentation
+
+- [`mono()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/mono.md)
+  documents the `tool` values Monolix 2024R1 accepts: `"assessment"`
+  (convergence assessment), `"modelBuilding"` and `"bootstrap"`. It
+  rejects `"convergenceAssessment"`, the value in its online
+  documentation, and `"monolix"`. `config` documents the blocks a config
+  file holds.
+
+### Fixes
+
+- [`mono()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/mono.md)
+  passes `config` to Monolix as the absolute path it records. A relative
+  path used to reach Monolix as given, and Monolix 2024R1 resolves it
+  against its own install folder: it reported that the file does not
+  exist, ran nothing and exited with status 0. A config path with spaces
+  is quoted.
+
 ## mlxtrx 0.2.0
 
 ### Archiving key runs

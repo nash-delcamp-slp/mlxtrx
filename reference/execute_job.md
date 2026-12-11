@@ -32,7 +32,8 @@ execute_job(
 
 - tool:
 
-  Character scalar or `NULL`. Tool to launch assessment.
+  Character scalar or `NULL`. Monolix tool to launch (see
+  [`mono()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/mono.md)).
 
 - mode:
 

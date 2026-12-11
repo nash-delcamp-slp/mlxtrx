@@ -11,7 +11,7 @@ mono() with the PKanalix and Simulx commands."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@ mono() with the PKanalix and Simulx commands."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Submit Monolix, PKanalix and Simulx jobs to grid and record runs in the run store</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.2.0/R/mono.R" class="external-link"><code>R/mono.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/mono.R" class="external-link"><code>R/mono.R</code></a></small>
       <div class="d-none name"><code>mono.Rd</code></div>
     </div>
 
@@ -100,10 +100,16 @@ Should be same length as <code>path</code>, length 1, or <code>NULL</code>.</p><
 
 
 <dt id="arg-tool">tool<a class="anchor" aria-label="anchor" href="#arg-tool"></a></dt>
-<dd><p>Character vector or <code>NULL</code>. Tool to launch assessment
-(<code>"monolix"</code>, <code>"modelBuilding"</code>, <code>"bootstrap"</code>).
-Passed as <code>--tool</code> argument to the Monolix command.
-If <code>NULL</code> (default), Monolix uses <code>"monolix"</code>.
+<dd><p>Character vector or <code>NULL</code>. Monolix tool to launch:
+<code>"assessment"</code> (convergence assessment), <code>"modelBuilding"</code> or
+<code>"bootstrap"</code>. Passed as <code>--tool</code> argument to the Monolix command.
+If <code>NULL</code> (default), Monolix runs the tasks saved in the project.
+Monolix 2024R1 stops with "not a valid monolix perspective" for
+<code>"convergenceAssessment"</code>, the value listed in its
+<a href="https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line" class="external-link">command-line documentation</a>,
+and for <code>"monolix"</code>. <code>"bootstrap"</code> needs the project's estimation
+results: without them Monolix exits with status 0 and writes no
+bootstrap results.
 Should be same length as <code>path</code>, length 1, or <code>NULL</code>.</p></dd>
 
 
@@ -116,8 +122,14 @@ Should be same length as <code>path</code>, length 1, or <code>NULL</code>.</p><
 
 
 <dt id="arg-config">config<a class="anchor" aria-label="anchor" href="#arg-config"></a></dt>
-<dd><p>Character vector or <code>NULL</code>. Configuration file path.
-Passed as <code>--config</code> argument to the Monolix command, and recorded as an
+<dd><p>Character vector or <code>NULL</code>. Path to a config file with
+settings for <code>tool</code>, in a <code>[modelBuilding]</code>, <code>[assessment]</code> or
+<code>[bootstrap]</code> block. Settings the file leaves out keep the values saved
+in the project, or the Monolix defaults. A relative path is read from
+the working directory, or next to the project file when it is not
+found there.
+Passed as an absolute path in the <code>--config</code> argument to the Monolix
+command, and recorded as an
 input of the run (role <code>"config"</code>) so a later edit shows as a changed
 input.
 Should be same length as <code>path</code>, length 1, or <code>NULL</code>.</p></dd>
