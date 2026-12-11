@@ -23,6 +23,9 @@ Defaults to \code{default_store()}. Nothing is written to it.}
 A data frame with columns:
 \itemize{
 \item \code{project_file} (character): Full path to the project file
+\item \code{tool} (character): The Monolix tool of the row's runs
+(\code{"assessment"}, \code{"bootstrap"} or \code{"modelBuilding"}); NA for the
+estimation row and for PKanalix and Simulx projects
 \item \code{has_run} (logical): Whether any run record exists for this file
 \item \code{has_successful_run} (logical): Whether the latest run completed
 with results
@@ -38,5 +41,6 @@ recorded late (NA if it was not recorded)
 Validates that all project files in a directory have successful run records.
 A successful run is one whose latest run (by \code{submitted_at}) has a
 completion timestamp and, for Monolix, PKanalix and Simulx projects, parsed
-results.
+results. Each project file has an estimation row (\code{tool} NA) plus one row per
+Monolix tool it has run, each judged by its own latest run.
 }

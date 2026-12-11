@@ -3,7 +3,8 @@
 #' Validates that all project files in a directory have successful run records.
 #' A successful run is one whose latest run (by `submitted_at`) has a
 #' completion timestamp and, for Monolix, PKanalix and Simulx projects, parsed
-#' results.
+#' results. Each project file has an estimation row (`tool` NA) plus one row per
+#' Monolix tool it has run, each judged by its own latest run.
 #'
 #' @param directory Character scalar. Directory path to check for project files.
 #' @param ext Character vector. File extensions to consider as
@@ -14,6 +15,9 @@
 #' @return A data frame with columns:
 #'   \itemize{
 #'     \item `project_file` (character): Full path to the project file
+#'     \item `tool` (character): The Monolix tool of the row's runs
+#'       (`"assessment"`, `"bootstrap"` or `"modelBuilding"`); NA for the
+#'       estimation row and for PKanalix and Simulx projects
 #'     \item `has_run` (logical): Whether any run record exists for this file
 #'     \item `has_successful_run` (logical): Whether the latest run completed
 #'       with results
@@ -34,8 +38,10 @@ check_completion_status <- function(
   project_files <- find_project_files(directory, ext)
   runs <- store_read(store)$runs
   runs$project_file <- path_key(runs$project_path)
-  latest <- latest_by(runs, runs$project_file, runs$submitted_at)
-  idx <- match(project_files, latest$project_file)
+  runs$key <- model_tool_key(runs$project_file, runs$tool)
+  latest <- latest_by(runs, runs$key, runs$submitted_at)
+  rows <- model_rows(project_files, runs)
+  idx <- match(model_tool_key(rows$project_file, rows$tool), latest$key)
 
   has_run <- !is.na(idx)
   no_results <- latest$state[idx] %in% "no_results"
@@ -43,7 +49,8 @@ check_completion_status <- function(
   recorded_late <- latest$recorded_late[idx]
 
   data.frame(
-    project_file = project_files,
+    project_file = rows$project_file,
+    tool = rows$tool,
     has_run = has_run,
     has_successful_run = has_successful_run,
     latest_run_id = latest$run_id[idx],
@@ -125,7 +132,9 @@ check_input_file_status <- function(
 #' Check project file modification status
 #'
 #' Detects project files that have been modified since their latest completed
-#' run (the completed run with the latest `submitted_at`).
+#' run (the completed run with the latest `submitted_at`). Each project file has
+#' an estimation row (`tool` NA) plus one row per Monolix tool it has run, each
+#' compared against its own latest completed run.
 #'
 #' @param directory Character scalar. Directory path to check for project files.
 #' @param ext Character vector. File extensions to consider as
@@ -136,6 +145,9 @@ check_input_file_status <- function(
 #' @return A data frame with columns:
 #'   \itemize{
 #'     \item `project_file` (character): Full path to the project file
+#'     \item `tool` (character): The Monolix tool of the row's runs
+#'       (`"assessment"`, `"bootstrap"` or `"modelBuilding"`); NA for the
+#'       estimation row and for PKanalix and Simulx projects
 #'     \item `run_id` (character): Latest submitted completed run ID (NA if no completed runs)
 #'     \item `run_completed_at` (POSIXct): When the run was completed (NA if not completed)
 #'     \item `recorded_timestamp` (POSIXct): Project file timestamp at run time
@@ -156,10 +168,12 @@ check_project_file_status <- function(
 ) {
   project_files <- find_project_files(directory, ext)
   data <- store_read(store)
+  rows <- model_rows(project_files, data$runs)
   runs <- data$runs[!is.na(data$runs$completed_at), , drop = FALSE]
   runs$project_file <- path_key(runs$project_path)
-  latest <- latest_by(runs, runs$project_file, runs$submitted_at)
-  idx <- match(project_files, latest$project_file)
+  runs$key <- model_tool_key(runs$project_file, runs$tool)
+  latest <- latest_by(runs, runs$key, runs$submitted_at)
+  idx <- match(model_tool_key(rows$project_file, rows$tool), latest$key)
   run_id <- latest$run_id[idx]
 
   project_records <- data$files[data$files$io_type == "project", , drop = FALSE]
@@ -167,10 +181,11 @@ check_project_file_status <- function(
   recorded_timestamp <- project_records$timestamp[rec]
   recorded_sha256 <- project_records$sha256[rec]
 
-  results <- compare_with_disk(project_files, recorded_timestamp, recorded_sha256)
+  results <- compare_with_disk(rows$project_file, recorded_timestamp, recorded_sha256)
 
   data.frame(
-    project_file = project_files,
+    project_file = rows$project_file,
+    tool = rows$tool,
     run_id = run_id,
     run_completed_at = latest$completed_at[idx],
     recorded_timestamp = recorded_timestamp,
