@@ -65,8 +65,12 @@
 #'     \item `details` (character): Short notes behind the conditions,
 #'       separated by `"; "`. A failed or unfinished run's state comes first
 #'       (`"submit failed"`, `"no results"`, `"completion not recorded"` or
-#'       `"completion crashed"`), then the files, named relative to the folder
-#'       that holds the store where possible, e.g.
+#'       `"completion crashed"`). For a grid run without results, the last
+#'       line of the job's stderr file (`<project file>.e<job_id>`, next to
+#'       the project file) that is not a warning follows, e.g.
+#'       `"job stderr (run1.mlxtran.e123): FATAL: ..."`. Then come the files,
+#'       named relative to the folder that holds the store where possible,
+#'       e.g.
 #'       `"data/pk.csv modified; run1/summary.txt missing"`; `"recorded late"`
 #'       for `"clean_late"`; for an untracked path that only older runs
 #'       recorded, `"recorded only by an older run (<run_id>)"` naming the
@@ -284,8 +288,14 @@ judge_run <- function(run, files, root, sha_cache) {
     unrecorded = "completion not recorded",
     completion_crashed = "completion crashed"
   )[state]
+  stderr_note <- if (state == "no_results") {
+    job_stderr_note(run$project_file, run$job_id, root)
+  } else {
+    NA_character_
+  }
   details <- c(
     unname(state_note[!is.na(state_note)]),
+    stderr_note[!is.na(stderr_note)],
     paste(rel_to(inputs$key, root), input_change)[!is.na(input_change)],
     paste(rel_to(outputs$key, root), output_change)[!is.na(output_change)],
     paste(rel_to(outputs$key, root), "flagged late")[flagged]
@@ -315,6 +325,29 @@ disk_change <- function(keys, recorded_sha256, sha_cache) {
     !is.na(recorded_sha256) & current != recorded_sha256 ~ "modified",
     TRUE ~ NA_character_
   )
+}
+
+# The last line of a grid job's stderr file that is neither blank nor a
+# warning (such as bash's "setlocale" warning), with runs of spaces collapsed,
+# as "job stderr (<file>): <line>". The grid writes the file next to the
+# project file as `<project file>.e<job_id>`. NA when the run has no job ID,
+# the file does not exist, or no line is left.
+job_stderr_note <- function(project_file, job_id, root) {
+  if (is.na(job_id)) {
+    return(NA_character_)
+  }
+  path <- paste0(project_file, ".e", job_id)
+  if (!file.exists(path)) {
+    return(NA_character_)
+  }
+  lines <- trimws(gsub("\\s+", " ", readLines(path, warn = FALSE), useBytes = TRUE))
+  keep <- nzchar(lines) &
+    !grepl("(^|: )warning:", lines, ignore.case = TRUE, useBytes = TRUE)
+  lines <- lines[keep]
+  if (length(lines) == 0L) {
+    return(NA_character_)
+  }
+  paste0("job stderr (", rel_to(path, root), "): ", lines[[length(lines)]])
 }
 
 # Paths relative to `root` where they are inside it, otherwise unchanged.

@@ -1,3 +1,12 @@
+# mlxtrx 0.3.2
+
+* For a grid run that ended without results, `run_status()` (and so
+  `print_report_summary()`) adds to `details` the last line of the job's
+  stderr file (`<project file>.e<job_id>`) that is not a warning, e.g.
+  `job stderr (run1.mlxtran.e123): FATAL: ... could not open image ...` when
+  a node could not start Monolix. The file is read each time, so runs
+  recorded before this version show it too while the file is there.
+
 # mlxtrx 0.3.1
 
 * Columns of the data frames mlxtrx returns (`runs_data()`, `run_status()`,
