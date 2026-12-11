@@ -50,10 +50,16 @@ Should be same length as \code{path}, length 1, or \code{NULL}.}
 Passed as \code{--thread} argument to the command.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
-\item{tool}{Character vector or \code{NULL}. Tool to launch assessment
-(\code{"monolix"}, \code{"modelBuilding"}, \code{"bootstrap"}).
-Passed as \code{--tool} argument to the Monolix command.
-If \code{NULL} (default), Monolix uses \code{"monolix"}.
+\item{tool}{Character vector or \code{NULL}. Monolix tool to launch:
+\code{"assessment"} (convergence assessment), \code{"modelBuilding"} or
+\code{"bootstrap"}. Passed as \code{--tool} argument to the Monolix command.
+If \code{NULL} (default), Monolix runs the tasks saved in the project.
+Monolix 2024R1 stops with "not a valid monolix perspective" for
+\code{"convergenceAssessment"}, the value listed in its
+\href{https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line}{command-line documentation},
+and for \code{"monolix"}. \code{"bootstrap"} needs the project's estimation
+results: without them Monolix exits with status 0 and writes no
+bootstrap results.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
 \item{mode}{Character vector or \code{NULL}. Console mode
@@ -62,8 +68,14 @@ Passed as \code{--mode} argument to the command.
 If \code{NULL} (default), the command uses \code{"basic"}.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
 
-\item{config}{Character vector or \code{NULL}. Configuration file path.
-Passed as \code{--config} argument to the Monolix command, and recorded as an
+\item{config}{Character vector or \code{NULL}. Path to a config file with
+settings for \code{tool}, in a \verb{[modelBuilding]}, \verb{[assessment]} or
+\verb{[bootstrap]} block. Settings the file leaves out keep the values saved
+in the project, or the Monolix defaults. A relative path is read from
+the working directory, or next to the project file when it is not
+found there.
+Passed as an absolute path in the \code{--config} argument to the Monolix
+command, and recorded as an
 input of the run (role \code{"config"}) so a later edit shows as a changed
 input.
 Should be same length as \code{path}, length 1, or \code{NULL}.}

@@ -14,18 +14,30 @@
 #' @param thread Integer vector or `NULL`. Number of threads.
 #'   Passed as `--thread` argument to the command.
 #'   Should be same length as `path`, length 1, or `NULL`.
-#' @param tool Character vector or `NULL`. Tool to launch assessment
-#'   (`"monolix"`, `"modelBuilding"`, `"bootstrap"`).
-#'   Passed as `--tool` argument to the Monolix command.
-#'   If `NULL` (default), Monolix uses `"monolix"`.
+#' @param tool Character vector or `NULL`. Monolix tool to launch:
+#'   `"assessment"` (convergence assessment), `"modelBuilding"` or
+#'   `"bootstrap"`. Passed as `--tool` argument to the Monolix command.
+#'   If `NULL` (default), Monolix runs the tasks saved in the project.
+#'   Monolix 2024R1 stops with "not a valid monolix perspective" for
+#'   `"convergenceAssessment"`, the value listed in its
+#'   [command-line documentation](https://monolixsuite.slp-software.com/monolix/2024R1/running-through-command-line),
+#'   and for `"monolix"`. `"bootstrap"` needs the project's estimation
+#'   results: without them Monolix exits with status 0 and writes no
+#'   bootstrap results.
 #'   Should be same length as `path`, length 1, or `NULL`.
 #' @param mode Character vector or `NULL`. Console mode
 #'   (`"none"`, `"basic"`, or `"complete"`).
 #'   Passed as `--mode` argument to the command.
 #'   If `NULL` (default), the command uses `"basic"`.
 #'   Should be same length as `path`, length 1, or `NULL`.
-#' @param config Character vector or `NULL`. Configuration file path.
-#'   Passed as `--config` argument to the Monolix command, and recorded as an
+#' @param config Character vector or `NULL`. Path to a config file with
+#'   settings for `tool`, in a `[modelBuilding]`, `[assessment]` or
+#'   `[bootstrap]` block. Settings the file leaves out keep the values saved
+#'   in the project, or the Monolix defaults. A relative path is read from
+#'   the working directory, or next to the project file when it is not
+#'   found there.
+#'   Passed as an absolute path in the `--config` argument to the Monolix
+#'   command, and recorded as an
 #'   input of the run (role `"config"`) so a later edit shows as a changed
 #'   input.
 #'   Should be same length as `path`, length 1, or `NULL`.
@@ -204,7 +216,7 @@ mono <- function(
             thread = thread_recycled[i],
             tool = tool_recycled[i],
             mode = mode_recycled[i],
-            config = config_recycled[i],
+            config = config_path,
             cmd = cmd_recycled[i]
           )
         },
@@ -358,7 +370,8 @@ resolve_config_path <- function(config, path) {
 #' @param path Character scalar. Path to a single existing Monolix project file.
 #' @param output_dir Character scalar or `NULL`. Directory for output files.
 #' @param thread Integer scalar or `NULL`. Number of threads used by Monolix.
-#' @param tool Character scalar or `NULL`. Tool to launch assessment.
+#' @param tool Character scalar or `NULL`. Monolix tool to launch (see
+#'   [mono()]).
 #' @param mode Character scalar or `NULL`. Console mode.
 #' @param config Character scalar or `NULL`. Configuration file path.
 #' @param cmd Character scalar. The Monolix command to execute.
@@ -395,7 +408,7 @@ execute_job <- function(
       if (!is.null(thread)) paste("--thread", thread) else NULL,
       if (!is.null(tool)) paste("--tool", tool) else NULL,
       if (!is.null(mode)) paste("--mode", mode) else NULL,
-      if (!is.null(config)) paste("--config", config) else NULL
+      if (!is.null(config)) paste("--config", shQuote(config)) else NULL
     ),
     stdout = TRUE,
     stderr = TRUE
