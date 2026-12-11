@@ -1,14 +1,23 @@
 #' Archive the latest run of a model
 #'
-#' Keeps an exact copy of each model's latest run so it can be checked and
+#' Keeps an exact copy of each model's latest runs so they can be checked and
 #' brought back later, while the live project folder stays usable: nothing in
 #' it is changed, moved or locked.
 #'
-#' What is archived, for the latest run of each model `path` covers (the same
-#' models as [run_status()]): the project file, every recorded input (model,
-#' data, other referenced files and the `config` file; Monolix library models
-#' `lib:` are not files and are skipped), every recorded output, and the copy
-#' of the tool's `config.ini` kept with the run.
+#' Which runs: the latest run of each row (model and tool) [run_status()]
+#' returns for `path`. A row without a run (`"never_run"`, e.g. the
+#' estimation row of a model that only ran an assessment) is skipped. A
+#' bootstrap reads its model's estimation results, so archiving a bootstrap
+#' row, also through one of its output files, archives the model's latest
+#' estimation run too; that run must exist and be `"clean"` or
+#' `"clean_late"` (or already archived), otherwise nothing is written and the
+#' error names the model and the estimation's condition.
+#'
+#' What is archived, for each run: the project file, every recorded input
+#' (model, data, other referenced files and the `config` file; Monolix library
+#' models `lib:` are not files and are skipped), every recorded output (for a
+#' Monolix tool run, the files of its tool folder), and the copy of the
+#' tool's `config.ini` kept with the run.
 #'
 #' Where: each file is stored once under its SHA-256 as
 #' `<archive>/objects/<first 2 hex>/<remaining 62 hex>`, so a file shared by
@@ -19,10 +28,11 @@
 #' recorded, io type, input role, SHA-256 and size), when and by whom it was
 #' archived, and the archive location.
 #'
-#' Every model must be `"clean"` or `"clean_late"` in [run_status()], so the
-#' files on disk are those the run recorded; otherwise nothing is written and
-#' the error lists each model with its condition. A model whose latest run is
-#' already archived gets a message and nothing is written for it.
+#' Every other row must be `"clean"` or `"clean_late"` in [run_status()], so
+#' the files on disk are those the run recorded; otherwise nothing is written
+#' and the error lists each model (with its tool in brackets for a tool row)
+#' and its condition. A run already archived gets a message and nothing is
+#' written for it.
 #'
 #' @param path Character vector. Project files, folders, or recorded input or
 #'   output files, as in [run_status()].
@@ -32,8 +42,9 @@
 #'   folder. Defaults to the `mlxtrx.archive` option, or else the store
 #'   folder itself (objects in `<store>/objects`).
 #'
-#' @return Invisibly, a data frame with one row per model and columns
-#'   `project_file`, `run_id`, `n_files` (files in the manifest), `n_new`
+#' @return Invisibly, a data frame with one row per archived run and columns
+#'   `project_file`, `tool` (`NA` for an estimation run and for PKanalix and
+#'   Simulx), `run_id`, `n_files` (files in the manifest), `n_new`
 #'   (objects written by this call; files already in the archive are not
 #'   counted) and `bytes_new` (their total size in bytes).
 #'
@@ -62,19 +73,29 @@ archive_run <- function(
 
   status <- run_status(path, store)
   status$model <- ifelse(is.na(status$project_file), status$path, status$project_file)
-  status <- status[!duplicated(status$model), , drop = FALSE]
+  status <- status[!duplicated(model_tool_key(status$model, status$tool)), , drop = FALSE]
+  status <- status[!(is.na(status$run_id) & status$condition == "never_run"), , drop = FALSE]
   data <- store_read(store)
-  run_dirs <- data$runs$run_dir[match(status$run_id, data$runs$run_id)]
-  done <- !is.na(run_dirs) & file.exists(file.path(run_dirs, "archive.json"))
-
-  bad <- !done & !status$condition %in% c("clean", "clean_late")
+  is_done <- function(run_id) {
+    run_dir <- data$runs$run_dir[match(run_id, data$runs$run_id)]
+    !is.na(run_dir) & file.exists(file.path(run_dir, "archive.json"))
+  }
+  label <- ifelse(
+    is.na(status$tool),
+    status$model,
+    paste0(status$model, " [", status$tool, "]")
+  )
+  bad <- !is_done(status$run_id) & !status$condition %in% c("clean", "clean_late")
   if (any(bad)) {
     stop(
       "Only clean runs can be archived; nothing was archived:\n",
-      paste0("  ", status$model[bad], " (", status$condition[bad], ")", collapse = "\n"),
+      paste0("  ", label[bad], " (", status$condition[bad], ")", collapse = "\n"),
       call. = FALSE
     )
   }
+  status <- archive_with_estimations(status, store, is_done)
+  run_dirs <- data$runs$run_dir[match(status$run_id, data$runs$run_id)]
+  done <- is_done(status$run_id)
 
   entries <- lapply(seq_len(nrow(status)), function(i) {
     if (done[[i]]) {
@@ -90,7 +111,11 @@ archive_run <- function(
   for (i in seq_len(nrow(status))) {
     manifest_path <- file.path(run_dirs[[i]], "archive.json")
     if (done[[i]]) {
-      message(status$model[[i]], " already archived (run ", status$run_id[[i]], ")")
+      message(
+        status$model[[i]],
+        if (!is.na(status$tool[[i]])) paste0(" [", status$tool[[i]], "]"),
+        " already archived (run ", status$run_id[[i]], ")"
+      )
       manifest <- read_archive_manifest(manifest_path)
       n_files[[i]] <- length(manifest$files)
       next
@@ -116,6 +141,7 @@ archive_run <- function(
 
   invisible(data.frame(
     project_file = status$project_file,
+    tool = status$tool,
     run_id = status$run_id,
     n_files = n_files,
     n_new = n_new,
@@ -123,6 +149,40 @@ archive_run <- function(
     stringsAsFactors = FALSE,
     row.names = NULL
   ))
+}
+
+# `status` (rows of run_status() with `model`) with the estimation row of
+# each bootstrap's model added just before the bootstrap row, when it is not
+# already there: a bootstrap reads its model's estimation results. The added
+# row must have a run that is archived, `"clean"` or `"clean_late"`;
+# otherwise this stops naming the model and the estimation's condition.
+archive_with_estimations <- function(status, store, is_done) {
+  pos <- as.numeric(seq_len(nrow(status)))
+  added <- list()
+  for (i in which(status$tool %in% "bootstrap")) {
+    model <- status$model[[i]]
+    if (any(status$model == model & is.na(status$tool))) {
+      next
+    }
+    est <- run_status(model, store)
+    est <- est[is.na(est$tool), , drop = FALSE][1L, , drop = FALSE]
+    ok <- !is.na(est$run_id) &&
+      (is_done(est$run_id) || est$condition %in% c("clean", "clean_late"))
+    if (!ok) {
+      stop(
+        "A bootstrap needs its model's estimation run archived too; ",
+        model, " estimation is ", est$condition, ".",
+        call. = FALSE
+      )
+    }
+    est$model <- model
+    added[[length(added) + 1L]] <- est
+    pos <- c(pos, i - 0.5)
+  }
+  status <- do.call(rbind, c(list(status), added))
+  status <- status[order(pos), , drop = FALSE]
+  row.names(status) <- NULL
+  status
 }
 
 #' Check archived copies against their hashes
@@ -343,9 +403,13 @@ archive_put <- function(path, sha256, archive) {
 #' `<to>/config.ini`.
 #'
 #' Before anything is written, every chosen object is checked against its
-#' recorded SHA-256 and every target path must be free: `to` may exist, but
-#' no file to restore may already be there. On any problem nothing is
-#' written and the error names the file.
+#' recorded SHA-256 and every target path is checked: `to` may exist, and a
+#' file already there with the archived content (same SHA-256) is left as it
+#' is (status `"already_present"`), so several runs of one model, such as an
+#' estimation and its bootstrap, can be restored into one folder. A file
+#' already there with other content is an error, and no file is ever
+#' overwritten. On any problem nothing is written and the error names the
+#' files.
 #'
 #' Called interactively with none of `project`, `model`, `data`, `outputs`
 #' and `config` given, a menu lists each group with its number of files and
@@ -369,10 +433,12 @@ archive_put <- function(path, sha256, archive) {
 #' @param store Character scalar. The run store directory (see
 #'   [default_store()]). Defaults to `default_store()`.
 #'
-#' @return Invisibly, a data frame with one row per restored file and per
+#' @return Invisibly, a data frame with one row per chosen file and per
 #'   model or data file left out, with columns `group`, `path` (the file's
-#'   original path), `restored_to` (`NA` when not restored) and `status`:
-#'   `"restored"`, or for a model or data file left out
+#'   original path), `restored_to` (its path under `to`; `NA` for a file left
+#'   out) and `status`: `"restored"`, `"already_present"` (the file under `to`
+#'   already had the archived content and was not copied), or for a model or
+#'   data file left out
 #'   `"not_restored_current_matches"`, `"not_restored_current_differs"` or
 #'   `"not_restored_current_missing"` (no file at the original path now).
 #'
@@ -441,24 +507,37 @@ restore_run <- function(
     archive_check_object(chosen$object[[i]], chosen$sha256[[i]], chosen$path[[i]])
   }
   exists <- file.exists(chosen$restored_to)
-  if (any(exists)) {
+  present <- exists & vapply(seq_len(nrow(chosen)), function(i) {
+    exists[[i]] && restore_current_status(chosen$restored_to[[i]], chosen$sha256[[i]]) == "matches"
+  }, logical(1))
+  if (any(exists & !present)) {
     stop(
       "Files already exist in `to`; nothing was restored:\n",
-      paste0("  ", chosen$restored_to[exists], collapse = "\n"),
+      paste0("  ", chosen$restored_to[exists & !present], collapse = "\n"),
       call. = FALSE
     )
   }
 
-  for (i in seq_len(nrow(chosen))) {
+  for (i in which(!present)) {
     archive_copy_object(chosen$object[[i]], chosen$restored_to[[i]])
   }
 
   left_out <- current & !files$group %in% names(choice)[choice]
   files <- add_current(files, left_out & is.na(files$current))
   left <- files[left_out, , drop = FALSE]
-  restore_messages(chosen, left, to)
+  restore_messages(chosen[!present, , drop = FALSE], left, to)
+  if (any(present)) {
+    n <- sum(present)
+    message(
+      n, if (n == 1L) " file was" else " files were",
+      " already present with the archived content under ", to
+    )
+  }
   restore_absolute_warning(chosen)
-  status <- c(rep("restored", nrow(chosen)), sprintf("not_restored_current_%s", left$current))
+  status <- c(
+    ifelse(present, "already_present", "restored"),
+    sprintf("not_restored_current_%s", left$current)
+  )
   invisible(restore_result(rbind(chosen, left), status))
 }
 
@@ -768,7 +847,11 @@ restore_result <- function(files, status) {
   data.frame(
     group = files$group,
     path = files$path,
-    restored_to = ifelse(status == "restored", files$restored_to, NA_character_),
+    restored_to = ifelse(
+      status %in% c("restored", "already_present"),
+      files$restored_to,
+      NA_character_
+    ),
     status = status,
     stringsAsFactors = FALSE,
     row.names = NULL

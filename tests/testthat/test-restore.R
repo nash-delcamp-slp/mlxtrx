@@ -271,3 +271,73 @@ test_that("archive: a moved archive is found with `archive =`", {
   out <- retrieve_file("r1", s$data, file.path(to, "old"), store = s$store, archive = moved)
   expect_true(same_content(out, s$data))
 })
+
+# Runs mono() quietly with the fake local runner and no charts data.
+restore_mono_quiet <- function(e, path, tool = NULL) {
+  suppressMessages(mono(
+    path,
+    tool = tool,
+    cmd = local_fake_monolix_sh(.env = parent.frame()),
+    store = e$store,
+    require_charts_data = FALSE
+  ))
+}
+
+test_that("an estimation and its bootstrap restore into one folder", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  restore_mono_quiet(e, p)
+  restore_mono_quiet(e, p, "bootstrap")
+  runs <- store_read(e$store)$runs
+  est <- runs$run_id[is.na(runs$tool)]
+  boot <- runs$run_id[runs$tool %in% "bootstrap"]
+  suppressMessages(archive_run(p, store = e$store))
+  to <- file.path(withr::local_tempdir(), "restored")
+
+  first <- suppressMessages(restore_run(
+    est, to, project = TRUE, outputs = TRUE, data = TRUE, config = TRUE, store = e$store
+  ))
+  expect_true(all(first$status == "restored"))
+  msgs <- testthat::capture_messages(second <- restore_run(
+    boot, to, project = TRUE, outputs = TRUE, data = TRUE, config = TRUE, store = e$store
+  ))
+
+  expect_identical(status_of(second, p), "already_present")
+  expect_identical(second$status[second$group == "data"], "already_present")
+  expect_false(anyNA(second$restored_to))
+  outputs <- second[second$group == "outputs", , drop = FALSE]
+  expect_gt(nrow(outputs), 0L)
+  expect_true(all(outputs$status == "restored"))
+  expect_true(all(grepl("/Bootstrap/", outputs$path, fixed = TRUE)))
+  for (i in seq_len(nrow(outputs))) {
+    expect_true(same_content(outputs$restored_to[[i]], outputs$path[[i]]), label = outputs$path[[i]])
+  }
+  expect_match(msgs[[1]], "^Restored [0-9]+ outputs under ")
+  expect_true(any(grepl("already present", msgs, fixed = TRUE)))
+})
+
+test_that("an existing target with other content still blocks the restore", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  p <- e$paths[1]
+  restore_mono_quiet(e, p)
+  restore_mono_quiet(e, p, "bootstrap")
+  runs <- store_read(e$store)$runs
+  boot <- runs$run_id[runs$tool %in% "bootstrap"]
+  suppressMessages(archive_run(p, store = e$store))
+  to <- withr::local_tempdir()
+  suppressMessages(restore_run(boot, to, store = e$store))
+
+  restored <- file.path(to, "a", "theoph", "theoph.mlxtran")
+  bytes <- readBin(restored, "raw", file.size(restored))
+  bytes[[1]] <- as.raw(bitwXor(as.integer(bytes[[1]]), 1L))
+  writeBin(bytes, restored)
+  before <- files_under(to)
+
+  err <- expect_error(restore_run(boot, to, store = e$store), "Files already exist")
+  expect_match(conditionMessage(err), "theoph.mlxtran", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "populationSummary", fixed = TRUE)
+  expect_identical(files_under(to), before)
+  expect_identical(readBin(restored, "raw", file.size(restored)), bytes)
+})

@@ -22,22 +22,32 @@ folder. Defaults to the \code{mlxtrx.archive} option, or else the store
 folder itself (objects in \verb{<store>/objects}).}
 }
 \value{
-Invisibly, a data frame with one row per model and columns
-\code{project_file}, \code{run_id}, \code{n_files} (files in the manifest), \code{n_new}
+Invisibly, a data frame with one row per archived run and columns
+\code{project_file}, \code{tool} (\code{NA} for an estimation run and for PKanalix and
+Simulx), \code{run_id}, \code{n_files} (files in the manifest), \code{n_new}
 (objects written by this call; files already in the archive are not
 counted) and \code{bytes_new} (their total size in bytes).
 }
 \description{
-Keeps an exact copy of each model's latest run so it can be checked and
+Keeps an exact copy of each model's latest runs so they can be checked and
 brought back later, while the live project folder stays usable: nothing in
 it is changed, moved or locked.
 }
 \details{
-What is archived, for the latest run of each model \code{path} covers (the same
-models as \code{\link[=run_status]{run_status()}}): the project file, every recorded input (model,
-data, other referenced files and the \code{config} file; Monolix library models
-\verb{lib:} are not files and are skipped), every recorded output, and the copy
-of the tool's \code{config.ini} kept with the run.
+Which runs: the latest run of each row (model and tool) \code{\link[=run_status]{run_status()}}
+returns for \code{path}. A row without a run (\code{"never_run"}, e.g. the
+estimation row of a model that only ran an assessment) is skipped. A
+bootstrap reads its model's estimation results, so archiving a bootstrap
+row, also through one of its output files, archives the model's latest
+estimation run too; that run must exist and be \code{"clean"} or
+\code{"clean_late"} (or already archived), otherwise nothing is written and the
+error names the model and the estimation's condition.
+
+What is archived, for each run: the project file, every recorded input
+(model, data, other referenced files and the \code{config} file; Monolix library
+models \verb{lib:} are not files and are skipped), every recorded output (for a
+Monolix tool run, the files of its tool folder), and the copy of the
+tool's \code{config.ini} kept with the run.
 
 Where: each file is stored once under its SHA-256 as
 \verb{<archive>/objects/<first 2 hex>/<remaining 62 hex>}, so a file shared by
@@ -48,10 +58,11 @@ gets a manifest \code{archive.json} listing each archived file (its path as
 recorded, io type, input role, SHA-256 and size), when and by whom it was
 archived, and the archive location.
 
-Every model must be \code{"clean"} or \code{"clean_late"} in \code{\link[=run_status]{run_status()}}, so the
-files on disk are those the run recorded; otherwise nothing is written and
-the error lists each model with its condition. A model whose latest run is
-already archived gets a message and nothing is written for it.
+Every other row must be \code{"clean"} or \code{"clean_late"} in \code{\link[=run_status]{run_status()}}, so
+the files on disk are those the run recorded; otherwise nothing is written
+and the error lists each model (with its tool in brackets for a tool row)
+and its condition. A run already archived gets a message and nothing is
+written for it.
 }
 \examples{
 \dontrun{
