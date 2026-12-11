@@ -18,15 +18,16 @@ The data frame from \code{\link[=run_status]{run_status()}}, invisibly.
 }
 \description{
 Prints a plain-text report of \code{\link[=run_status]{run_status()}} for \code{path}: the path, the time
-of the report, how many models are in each condition, and, for every model
-that is not \code{"clean"}, its condition (with any other conditions in
-parentheses) and its details. It is a printed view of \code{\link[=run_status]{run_status()}}, which
-it calls once, so the two always agree.
+of the report, how many models it covers, how many rows are in each
+condition, and, for every row that is not \code{"clean"}, its condition (with
+any other conditions in parentheses) and its details. It is a printed view
+of \code{\link[=run_status]{run_status()}}, which it calls once, so the two always agree.
 }
 \details{
 Conditions are listed most serious first, as in \code{\link[=run_status]{run_status()}}. Project
 files are shown relative to \code{path} when \code{path} is a directory and they are
-under it; untracked paths are shown as given.
+under it; a tool row adds its tool in brackets, e.g.
+\code{run1.mlxtran [bootstrap]}; untracked paths are shown as given.
 }
 \seealso{
 \code{\link[=run_status]{run_status()}}

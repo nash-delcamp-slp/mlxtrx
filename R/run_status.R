@@ -71,11 +71,12 @@
 #'       for `"clean_late"`; for an untracked path that only older runs
 #'       recorded, `"recorded only by an older run (<run_id>)"` naming the
 #'       most recent of them (NA if none)
-#'     \item `archived` (logical): Whether the latest run has been archived
-#'       with [archive_run()] (FALSE when there is no run; NA when untracked)
-#'     \item `submitted_at` (POSIXct): When the latest run was submitted
-#'     \item `completed_at` (POSIXct): When the latest run completed (NA if
-#'       not completed)
+#'     \item `archived` (logical): Whether the row's latest run has been
+#'       archived with [archive_run()] (FALSE when there is no run; NA when
+#'       untracked)
+#'     \item `submitted_at` (POSIXct): When the row's latest run was submitted
+#'     \item `completed_at` (POSIXct): When the row's latest run completed
+#'       (NA if not completed)
 #'   }
 #'
 #' @seealso [print_report_summary()]

@@ -85,3 +85,19 @@ test_that("untracked results are counted and listed as needing attention", {
   expect_true("Needs attention:" %in% out)
   expect_true(any(grepl("^  theoph/theoph.mlxtran  untracked_results", out)))
 })
+
+test_that("a tool row is labelled with its tool and models are counted once", {
+  root <- local_theoph_root()
+  estimation <- theoph_run_spec(root, "r1", submitted_at = Sys.time() - 7200)
+  boot <- theoph_run_spec(root, "r2", submitted_at = Sys.time() - 3600)
+  boot$run$settings$tool <- "bootstrap"
+  boot$completions$completion$summary <- NULL
+  s <- local_store_with_runs(list(estimation, boot), root = root)
+
+  out <- report_lines(root, store = s$store)
+  expect_true("Models: 1" %in% out)
+  expect_true("  failed  1" %in% out)
+  expect_true("  clean   1" %in% out)
+  expect_true("  theoph/theoph.mlxtran [bootstrap]  failed" %in% out)
+  expect_false(any(grepl("^  theoph/theoph.mlxtran  ", out)))
+})

@@ -319,6 +319,11 @@ test_that("each model and tool is judged by its own latest run", {
   runs <- store_read(e$store)$runs
   expect_equal(res$run_id, runs$run_id[match(c(NA, "assessment", "bootstrap"), runs$tool)])
 
+  in_dir <- run_status(dirname(p), store = e$store)
+  expect_equal(in_dir$project_file, rep(path_key(p), 3L))
+  expect_equal(in_dir$tool, c(NA, "assessment", "bootstrap"))
+  expect_equal(in_dir$run_id, res$run_id)
+
   cat("x", file = file.path(dirname(p), "data", "theoph.csv"), append = TRUE)
   res <- run_status(p, store = e$store)
   expect_equal(res$condition, rep("inputs_changed", 3L))
