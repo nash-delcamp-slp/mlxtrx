@@ -47,7 +47,9 @@
 #'   (`tool` is `"assessment"`, `"bootstrap"` or `"modelBuilding"`), `n_runs`
 #'   is the number of runs inside the tool run (assessment runs, bootstrap
 #'   replicates, model-building candidates), and for model building `ofv`
-#'   (-2LL) and `bicc` are those of the candidate with the lowest BICc.
+#'   (-2LL) and `bicc` are those of the candidate with the lowest BICc (`NA`
+#'   when Monolix reports no finite BICc, e.g. `nan` for some categorical and
+#'   time-to-event models).
 #'   `n_runs` is `NA` for estimation runs and the other tools. Columns of the other tools
 #'   are `NA`. Characters in `<type>`, `<parameter>` and `<formulation>`
 #'   other than letters, digits and `_` are replaced by `_`, so `"obsid 1"`

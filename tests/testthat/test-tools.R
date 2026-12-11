@@ -117,6 +117,47 @@ test_that("parse_tool_results() takes the lowest BICc model of a model building"
   expect_equal(stats$bicc, 365.10)
 })
 
+test_that("parse_tool_results() skips models whose criteria are nan", {
+  dir <- withr::local_tempdir()
+  lines <- readLines(test_path("fixtures", "tools", "ModelBuilding", "modelBuilding.txt"))
+  # Model 2 (the lowest BICc in the fixture) reports nan, as Monolix does
+  # when it cannot compute the likelihood.
+  model2 <- grep("^Model 2", lines)
+  lines[model2 + 5:6] <- c("-2 * LL              :      nan", "BICc                 :      nan")
+  writeLines(lines, file.path(dir, "modelBuilding.txt"))
+
+  stats <- parse_tool_results("modelBuilding", dir)$summary_stats
+  expect_equal(stats$n_runs, 3L)
+  expect_equal(stats$ofv, 335.00)
+  expect_equal(stats$bicc, 368.20)
+})
+
+test_that("parse_tool_results() gives NA criteria when every model reports nan", {
+  dir <- withr::local_tempdir()
+  writeLines(
+    c(
+      "Model Building History",
+      "Model 1",
+      "",
+      "MODEL BUILDING RESULTS__________________________________________________________",
+      "LOG-LIKELIHOOD",
+      "",
+      "-2 * LL              :      nan",
+      "BICc                 :      nan",
+      "",
+      "",
+      "Best Model: 1"
+    ),
+    file.path(dir, "modelBuilding.txt")
+  )
+
+  stats <- parse_tool_results("modelBuilding", dir)$summary_stats
+  expect_equal(stats$tool, "modelBuilding")
+  expect_equal(stats$n_runs, 1L)
+  expect_true(is.na(stats$ofv))
+  expect_true(is.na(stats$bicc))
+})
+
 test_that("parse_tool_results() is NULL without the results file", {
   expect_null(parse_tool_results("assessment", withr::local_tempdir()))
   expect_null(parse_tool_results("modelBuilding", withr::local_tempdir()))

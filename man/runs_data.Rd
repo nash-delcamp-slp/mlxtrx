@@ -61,7 +61,9 @@ A run with more than one formulation gets
 (\code{tool} is \code{"assessment"}, \code{"bootstrap"} or \code{"modelBuilding"}), \code{n_runs}
 is the number of runs inside the tool run (assessment runs, bootstrap
 replicates, model-building candidates), and for model building \code{ofv}
-(-2LL) and \code{bicc} are those of the candidate with the lowest BICc.
+(-2LL) and \code{bicc} are those of the candidate with the lowest BICc (\code{NA}
+when Monolix reports no finite BICc, e.g. \code{nan} for some categorical and
+time-to-event models).
 \code{n_runs} is \code{NA} for estimation runs and the other tools. Columns of the other tools
 are \code{NA}. Characters in \verb{<type>}, \verb{<parameter>} and \verb{<formulation>}
 other than letters, digits and \verb{_} are replaced by \verb{_}, so \code{"obsid 1"}

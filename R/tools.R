@@ -107,7 +107,7 @@ is_tool_subrun_project <- function(path) {
 # Summary of a tool's results in `tool_dir` (the tool's results folder):
 # `list(summary_stats = list(tool, n_runs, ofv, bicc))`, or `NULL` when the
 # results file is missing or unreadable. `ofv` and `bicc` are those of the
-# model with the lowest BICc for `modelBuilding` and `NA` otherwise.
+# model with the lowest finite BICc for `modelBuilding` and `NA` otherwise.
 #' @noRd
 parse_tool_results <- function(tool, tool_dir) {
   tools <- monolix_tools()
@@ -151,7 +151,9 @@ count_header_runs <- function(path, pattern) {
 }
 
 # Number of models in a `modelBuilding.txt` and the -2LL and BICc of the one
-# with the lowest BICc.
+# with the lowest finite BICc; both `NA` when no model has a finite BICc
+# (Monolix writes `nan` when it cannot compute the likelihood, e.g. for some
+# categorical and time-to-event models).
 #' @noRd
 parse_model_building <- function(path) {
   lines <- readLines(path, warn = FALSE)
@@ -167,9 +169,15 @@ parse_model_building <- function(path) {
   blocks <- Map(function(s, e) lines[s:e], starts, ends)
   ofv <- vapply(blocks, value, numeric(1), label = "-2 \\* LL")
   bicc <- vapply(blocks, value, numeric(1), label = "BICc")
+  bicc[!is.finite(bicc)] <- NA_real_
   best <- which.min(bicc)
   if (length(best) == 0L) {
-    stop("no BICc found", call. = FALSE)
+    return(list(n_runs = length(starts), ofv = NA_real_, bicc = NA_real_))
   }
-  list(n_runs = length(starts), ofv = ofv[[best]], bicc = bicc[[best]])
+  ofv_best <- ofv[[best]]
+  list(
+    n_runs = length(starts),
+    ofv = if (is.finite(ofv_best)) ofv_best else NA_real_,
+    bicc = bicc[[best]]
+  )
 }
