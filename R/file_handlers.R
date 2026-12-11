@@ -190,9 +190,10 @@ MonolixHandler <- R6::R6Class(
         dirname(path),
         path_content$MONOLIX$SETTINGS$GLOBAL$exportpath
       )
-      current_output_dir <- output_dir %||%
-        path_based_output_dir
-      resolve_output_dir(path = path, output_dir = current_output_dir)
+      if (is.null(output_dir)) {
+        return(path_based_output_dir)
+      }
+      resolve_output_dir(path = path, output_dir = output_dir)
     },
 
     #' @description Monolix runs produce a summary
@@ -389,10 +390,10 @@ SimulxHandler <- R6::R6Class(
         dirname(path),
         exportpath %||% fs::path_ext_remove(basename(path))
       )
-      resolve_output_dir(
-        path = path,
-        output_dir = output_dir %||% path_based_output_dir
-      )
+      if (is.null(output_dir)) {
+        return(path_based_output_dir)
+      }
+      resolve_output_dir(path = path, output_dir = output_dir)
     },
 
     #' @description Result files of a run into `output_dir`: the files under
@@ -471,10 +472,10 @@ PkanalixHandler <- R6::R6Class(
         dirname(path),
         exportpath %||% fs::path_ext_remove(basename(path))
       )
-      resolve_output_dir(
-        path = path,
-        output_dir = output_dir %||% path_based_output_dir
-      )
+      if (is.null(output_dir)) {
+        return(path_based_output_dir)
+      }
+      resolve_output_dir(path = path, output_dir = output_dir)
     },
 
     #' @description Result files of a run into `output_dir`: the individual
@@ -736,36 +737,21 @@ GenericHandler <- R6::R6Class(
   )
 )
 
-#' Resolve output directory for a project file
+#' Resolve the output directory given for a run of a project file
+#'
+#' A relative `output_dir` is under the project's folder, whether or not it
+#' exists yet, as Monolix 2024R1 resolves `--output-dir`; an absolute one is
+#' used as it is.
 #'
 #' @param path Character scalar. Path to project file.
-#' @param output_dir Character scalar or NULL. Override output directory.
+#' @param output_dir Character scalar. Output directory given for the run.
 #'
 #' @return Character scalar. Resolved output directory path.
 #'
 #' @keywords internal
-resolve_output_dir <- function(path, output_dir = NULL) {
-  if (!is.null(output_dir)) {
-    if (
-      !fs::is_absolute_path(output_dir) &&
-        !file.exists(output_dir)
-    ) {
-      output_dir_built <- file.path(
-        dirname(path),
-        output_dir
-      )
-      if (file.exists(output_dir_built)) {
-        output_dir <- output_dir_built
-      }
-    }
-  } else {
-    output_dir_built <- file.path(
-      dirname(path),
-      fs::path_ext_remove(basename(path))
-    )
-    if (file.exists(output_dir_built)) {
-      output_dir <- output_dir_built
-    }
+resolve_output_dir <- function(path, output_dir) {
+  if (fs::is_absolute_path(output_dir)) {
+    return(output_dir)
   }
-  output_dir
+  file.path(dirname(path), output_dir)
 }

@@ -2,19 +2,21 @@
 % Please edit documentation in R/file_handlers.R
 \name{resolve_output_dir}
 \alias{resolve_output_dir}
-\title{Resolve output directory for a project file}
+\title{Resolve the output directory given for a run of a project file}
 \usage{
-resolve_output_dir(path, output_dir = NULL)
+resolve_output_dir(path, output_dir)
 }
 \arguments{
 \item{path}{Character scalar. Path to project file.}
 
-\item{output_dir}{Character scalar or NULL. Override output directory.}
+\item{output_dir}{Character scalar. Output directory given for the run.}
 }
 \value{
 Character scalar. Resolved output directory path.
 }
 \description{
-Resolve output directory for a project file
+A relative \code{output_dir} is under the project's folder, whether or not it
+exists yet, as Monolix 2024R1 resolves \code{--output-dir}; an absolute one is
+used as it is.
 }
 \keyword{internal}

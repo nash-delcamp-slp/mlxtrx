@@ -497,8 +497,9 @@ test_that("an estimation run does not record files of a tool folder", {
 test_that("a tool run with output_dir records the tool folder under it", {
   skip_on_os("windows")
   e <- local_mono_env()
-  # The output dir is resolved next to the project when it exists there.
-  dir.create(file.path(e$root, "a", "theoph", "alt"))
+  # A relative output dir is under the project's folder, as Monolix resolves
+  # `--output-dir`, also when it does not exist before the run.
+  expect_false(dir.exists(file.path(e$root, "a", "theoph", "alt")))
   suppressMessages(
     id <- mono(
       e$paths[1],
