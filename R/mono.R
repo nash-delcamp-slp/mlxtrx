@@ -33,8 +33,11 @@
 #' @param config Character vector or `NULL`. Path to a config file with
 #'   settings for `tool`, in a `[modelBuilding]`, `[assessment]` or
 #'   `[bootstrap]` block. Settings the file leaves out keep the values saved
-#'   in the project, or the Monolix defaults.
-#'   Passed as `--config` argument to the Monolix command, and recorded as an
+#'   in the project, or the Monolix defaults. A relative path is read from
+#'   the working directory, or next to the project file when it is not
+#'   found there.
+#'   Passed as an absolute path in the `--config` argument to the Monolix
+#'   command, and recorded as an
 #'   input of the run (role `"config"`) so a later edit shows as a changed
 #'   input.
 #'   Should be same length as `path`, length 1, or `NULL`.
@@ -213,7 +216,7 @@ mono <- function(
             thread = thread_recycled[i],
             tool = tool_recycled[i],
             mode = mode_recycled[i],
-            config = config_recycled[i],
+            config = config_path,
             cmd = cmd_recycled[i]
           )
         },
@@ -405,7 +408,7 @@ execute_job <- function(
       if (!is.null(thread)) paste("--thread", thread) else NULL,
       if (!is.null(tool)) paste("--tool", tool) else NULL,
       if (!is.null(mode)) paste("--mode", mode) else NULL,
-      if (!is.null(config)) paste("--config", config) else NULL
+      if (!is.null(config)) paste("--config", shQuote(config)) else NULL
     ),
     stdout = TRUE,
     stderr = TRUE

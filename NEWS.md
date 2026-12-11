@@ -7,6 +7,13 @@
   `"convergenceAssessment"`, the value in its online documentation, and
   `"monolix"`. `config` documents the blocks a config file holds.
 
+## Fixes
+
+* `mono()` passes `config` to Monolix as the absolute path it records. A
+  relative path used to reach Monolix as given, and Monolix 2024R1 resolves it
+  against its own install folder: it reported that the file does not exist,
+  ran nothing and exited with status 0. A config path with spaces is quoted.
+
 # mlxtrx 0.2.0
 
 ## Archiving key runs

@@ -369,6 +369,26 @@ test_that("a config file given to mono() is fingerprinted as an input", {
   expect_match(status$details, "settings.ini modified")
 })
 
+test_that("a relative config file reaches the command as one absolute path", {
+  skip_on_os("windows")
+  e <- local_mono_env()
+  # Monolix resolves a relative --config against its own install folder, so
+  # the command must get the path mono() resolved next to the project.
+  dir.create(file.path(dirname(e$paths[1]), "my settings"))
+  config <- file.path(dirname(e$paths[1]), "my settings", "settings.ini")
+  writeLines("[assessment]", config)
+  suppressMessages(
+    mono(
+      e$paths[1],
+      config = file.path("my settings", "settings.ini"),
+      store = e$store,
+      require_charts_data = FALSE
+    )
+  )
+  args <- readLines(file.path(e$fake, "args"))
+  expect_equal(args[which(args == "--config") + 1L], normalizePath(config))
+})
+
 test_that("giving up on a failing sq is reported once", {
   skip_on_os("windows")
   e <- local_finalize_env()

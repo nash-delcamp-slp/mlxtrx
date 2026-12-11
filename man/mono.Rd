@@ -71,8 +71,11 @@ Should be same length as \code{path}, length 1, or \code{NULL}.}
 \item{config}{Character vector or \code{NULL}. Path to a config file with
 settings for \code{tool}, in a \verb{[modelBuilding]}, \verb{[assessment]} or
 \verb{[bootstrap]} block. Settings the file leaves out keep the values saved
-in the project, or the Monolix defaults.
-Passed as \code{--config} argument to the Monolix command, and recorded as an
+in the project, or the Monolix defaults. A relative path is read from
+the working directory, or next to the project file when it is not
+found there.
+Passed as an absolute path in the \code{--config} argument to the Monolix
+command, and recorded as an
 input of the run (role \code{"config"}) so a later edit shows as a changed
 input.
 Should be same length as \code{path}, length 1, or \code{NULL}.}
