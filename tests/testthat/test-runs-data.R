@@ -9,10 +9,10 @@ test_that("runs_data returns run columns with sha256 and late state", {
   s <- local_theoph_store(list(list(id = "r1")))
   d <- runs_data(s$store)
   expect_equal(nrow(d), 1L)
-  expect_identical(d$run_id, "r1")
-  expect_equal(d$state, "recorded")
+  expect_identical(unlabel(d$run_id), "r1")
+  expect_equal(unlabel(d$state), "recorded")
   expect_false(d$recorded_late)
-  expect_equal(d$project_file_sha256, calculate_sha256(s$project))
+  expect_equal(unlabel(d$project_file_sha256), calculate_sha256(s$project))
   expect_false("project_file_md5_checksum" %in% names(d))
   expect_equal(attr(d$submitted_at, "tzone"), store_tz())
 })
@@ -20,9 +20,11 @@ test_that("runs_data returns run columns with sha256 and late state", {
 test_that("include_summary adds summary stats and n_obs_ columns", {
   s <- local_theoph_store(list(list(id = "r1")))
   d <- runs_data(s$store, include_summary = TRUE)
-  expect_equal(d$ofv, 300.5)
-  expect_equal(d$n_obs_CONC, 132L)
-  expect_equal(d$n_individuals, 12L)
+  expect_equal(unlabel(d$ofv), 300.5)
+  expect_equal(unlabel(d$eigenvalue_max), 5)
+  expect_equal(unlabel(d$condition_number), 500)
+  expect_equal(unlabel(d$n_obs_CONC), 132L)
+  expect_equal(unlabel(d$n_individuals), 12L)
 })
 
 test_that("latest_only keeps one row per project; ignore_failed_runs drops unfinished", {
@@ -80,7 +82,10 @@ test_that("ignore_failed_runs drops runs that finished without results", {
   all <- runs_data(s$store)
   expect_setequal(all$run_id, c("r1", "r2"))
   expect_equal(all$state[all$run_id == "r2"], "no_results")
-  expect_identical(runs_data(s$store, ignore_failed_runs = TRUE)$run_id, "r1")
+  expect_identical(
+    unlabel(runs_data(s$store, ignore_failed_runs = TRUE)$run_id),
+    "r1"
+  )
 })
 
 test_that("observation types become syntactic n_obs_ column names", {
@@ -92,8 +97,8 @@ test_that("observation types become syntactic n_obs_ column names", {
     ))
   )))
   d <- runs_data(s$store, include_summary = TRUE)
-  expect_identical(d$n_obs_obsid_1, 10L)
-  expect_identical(d$n_obs_obsid_2, 20L)
+  expect_identical(unlabel(d$n_obs_obsid_1), 10L)
+  expect_identical(unlabel(d$n_obs_obsid_2), 20L)
   expect_false(any(grepl(" ", names(d))))
 })
 
@@ -115,13 +120,13 @@ test_that("runs_data() includes the software version", {
   s <- local_store_with_runs(list(list(id = "r1", run = fake_run_json("r1"))))
   rd <- runs_data(store = s$store)
   expect_true("software_version" %in% names(rd))
-  expect_equal(rd$software_version, "2024R1")
+  expect_equal(unlabel(rd$software_version), "2024R1")
 })
 
 test_that("runs_data() includes the user who launched the run", {
   s <- local_store_with_runs(list(list(id = "r1", run = fake_run_json("r1"))))
   rd <- runs_data(store = s$store)
-  expect_equal(rd$user, "tester")
+  expect_equal(unlabel(rd$user), "tester")
   expect_equal(
     which(names(rd) == "user"),
     which(names(rd) == "software_version") + 1L

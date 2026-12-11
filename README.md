@@ -133,7 +133,8 @@ or `retrieve_file()`.
 
 `runs_data()` returns every recorded run as one data frame, newest first:
 project, data and model files, settings, command, software version, user,
-times and state. Sort, filter or export it like any data frame.
+times and state. Sort, filter or export it like any data frame. Every column
+has a label, which RStudio's `View()` shows under the column name.
 
 ```r
 runs <- runs_data(include_summary = TRUE, latest_only = TRUE)
@@ -141,7 +142,8 @@ write.csv(runs, "runs.csv", row.names = FALSE)
 get_run_files(runs$run_id[1])
 ```
 
-Statistics include, for Monolix, the values from `summary.txt` and observation
+Statistics include, for Monolix, the values from `summary.txt` (among them the
+condition number of the correlation matrix of the estimates) and observation
 counts; for PKanalix, the tasks run, the number of individuals, the
 compartmental analysis criteria and the bioequivalence ratios; for Simulx, the
 tasks run. `get_run_files()` lists every input and output file of a run with

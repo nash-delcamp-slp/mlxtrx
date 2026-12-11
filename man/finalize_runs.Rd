@@ -23,6 +23,7 @@ that was considered. \code{action} is \code{"recorded_late"}, \code{"still_queue
 \code{"other_user"} or \code{"skipped_submit_failed"} (only for runs named in
 \code{run_id}). Recorded runs
 are not listed.
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Records completion, marked as recorded late, for runs that were launched but

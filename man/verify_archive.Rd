@@ -20,6 +20,7 @@ A data frame with one row per manifest entry and columns \code{run_id}
 \code{sha256} (the recorded hash) and \code{status}: \code{"ok"} (the object matches),
 \code{"missing"} (no object) or \code{"mismatch"} (the object's content has a
 different hash). A one-line summary is printed as a message.
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Reads the \code{archive.json} manifest of every run in the store, finds each

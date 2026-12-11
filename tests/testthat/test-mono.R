@@ -296,7 +296,7 @@ test_that("a config file given to mono() is fingerprinted as an input", {
 
   cat("verbose=true\n", file = config, append = TRUE)
   status <- run_status(e$paths[1], store = e$store)
-  expect_equal(status$condition, "inputs_changed")
+  expect_equal(unlabel(status$condition), "inputs_changed")
   expect_match(status$details, "settings.ini modified")
 })
 
@@ -375,7 +375,10 @@ test_that("each run keeps a copy of the tool's config.ini", {
   expect_equal(run$config_ini$copy, "config.ini")
 
   cat("extra=1\n", file = ini, append = TRUE)
-  expect_equal(run_status(e$paths[1], store = e$store)$condition, "clean")
+  expect_equal(
+    unlabel(run_status(e$paths[1], store = e$store)$condition),
+    "clean"
+  )
 })
 
 test_that("a missing config.ini is not recorded and does not warn", {

@@ -1,25 +1,28 @@
 test_that("check_output_files: unchanged, then modified after an edit", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_output_files(s$summary, store = s$store)
-  expect_equal(res$status, "unchanged")
-  expect_identical(res$run_id, "r1")
+  expect_equal(unlabel(res$status), "unchanged")
+  expect_identical(unlabel(res$run_id), "r1")
   expect_false(res$recorded_late)
-  expect_equal(res$recorded_sha256, calculate_sha256(s$summary))
+  expect_equal(unlabel(res$recorded_sha256), calculate_sha256(s$summary))
   cat("x", file = s$summary, append = TRUE)
   res <- check_output_files(s$summary, store = s$store)
-  expect_equal(res$status, "modified")
+  expect_equal(unlabel(res$status), "modified")
 })
 
 test_that("check_output_files: late runs are never plain unchanged", {
   s <- local_theoph_store(list(list(id = "r1", recorded_late = TRUE)))
   res <- check_output_files(s$summary, store = s$store)
-  expect_equal(res$status, "unchanged_late")
+  expect_equal(unlabel(res$status), "unchanged_late")
   expect_true(res$recorded_late)
 
   s <- local_theoph_store(list(
     list(id = "r1", recorded_late = TRUE, flag_summary = TRUE)
   ))
-  expect_equal(check_output_files(s$summary, store = s$store)$status, "suspect")
+  expect_equal(
+    unlabel(check_output_files(s$summary, store = s$store)$status),
+    "suspect"
+  )
 })
 
 test_that("check_output_files compares against the newest run that recorded the file", {
@@ -28,14 +31,14 @@ test_that("check_output_files compares against the newest run that recorded the 
     list(id = "r2", submitted_at = Sys.time() - 3600)
   ))
   res <- check_output_files(s$summary, store = s$store)
-  expect_identical(res$run_id, "r2")
-  expect_equal(res$status, "unchanged")
+  expect_identical(unlabel(res$run_id), "r2")
+  expect_equal(unlabel(res$status), "unchanged")
 })
 
 test_that("check_output_files reports files no run recorded", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_output_files(s$project, store = s$store)
-  expect_equal(res$status, "no_run_record")
+  expect_equal(unlabel(res$status), "no_run_record")
   expect_true(is.na(res$run_id))
 })
 
@@ -50,10 +53,13 @@ test_that("check_output_file_status marks late and flagged outputs", {
     root = root
   )
   res <- check_output_file_status(store = s$store)
-  expect_equal(res$run_id, c("r1", "r2", "r3"))
-  expect_equal(res$status, c("unchanged", "unchanged_late", "suspect"))
-  expect_equal(res$recorded_late, c(FALSE, TRUE, TRUE))
-  expect_equal(check_output_file_status("r2", store = s$store)$run_id, "r2")
+  expect_equal(unlabel(res$run_id), c("r1", "r2", "r3"))
+  expect_equal(unlabel(res$status), c("unchanged", "unchanged_late", "suspect"))
+  expect_equal(unlabel(res$recorded_late), c(FALSE, TRUE, TRUE))
+  expect_equal(
+    unlabel(check_output_file_status("r2", store = s$store)$run_id),
+    "r2"
+  )
   expect_equal(nrow(check_output_file_status(character(), store = s$store)), 0L)
 })
 
@@ -61,7 +67,7 @@ test_that("check_input_file_status: data unchanged, library model unchanged, the
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_input_file_status(store = s$store)
   expect_equal(nrow(res), 2L)
-  expect_equal(res$status, c("unchanged", "unchanged"))
+  expect_equal(unlabel(res$status), c("unchanged", "unchanged"))
   expect_true("recorded_late" %in% names(res))
   data_row <- res[res$file_name == "theoph.csv", ]
   expect_equal(data_row$recorded_sha256, calculate_sha256(s$data))
@@ -73,18 +79,18 @@ test_that("check_input_file_status: data unchanged, library model unchanged, the
 test_that("check_project_file_status: unchanged, then modified after an edit", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_project_file_status(s$root, store = s$store)
-  expect_equal(res$status, "unchanged")
-  expect_identical(res$run_id, "r1")
+  expect_equal(unlabel(res$status), "unchanged")
+  expect_identical(unlabel(res$run_id), "r1")
   cat("\n", file = s$project, append = TRUE)
   res <- check_project_file_status(s$root, store = s$store)
-  expect_equal(res$status, "modified")
+  expect_equal(unlabel(res$status), "modified")
 })
 
 test_that("check_completion_status: no_runs for a never-run project, without writing", {
   root <- local_theoph_root()
   store <- file.path(root, ".mlxtrx")
   res <- check_completion_status(root, store = store)
-  expect_equal(res$status, "no_runs")
+  expect_equal(unlabel(res$status), "no_runs")
   expect_false(res$has_run)
   expect_false(dir.exists(store))
 })
@@ -115,8 +121,8 @@ test_that("directory scans leave out the project files of tool sub-runs", {
 test_that("check_completion_status: completed, completed_late and incomplete", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- check_completion_status(s$root, store = s$store)
-  expect_equal(res$status, "completed")
-  expect_identical(res$latest_run_id, "r1")
+  expect_equal(unlabel(res$status), "completed")
+  expect_identical(unlabel(res$latest_run_id), "r1")
   expect_false(res$recorded_late)
 
   s <- local_theoph_store(list(
@@ -124,8 +130,8 @@ test_that("check_completion_status: completed, completed_late and incomplete", {
     list(id = "r2", submitted_at = Sys.time() - 3600, recorded_late = TRUE)
   ))
   res <- check_completion_status(s$root, store = s$store)
-  expect_equal(res$status, "completed_late")
-  expect_identical(res$latest_run_id, "r2")
+  expect_equal(unlabel(res$status), "completed_late")
+  expect_identical(unlabel(res$latest_run_id), "r2")
   expect_true(res$recorded_late)
 
   root <- local_theoph_root()
@@ -133,7 +139,7 @@ test_that("check_completion_status: completed, completed_late and incomplete", {
   spec$completions <- NULL
   s <- local_store_with_runs(list(spec), root = root)
   res <- check_completion_status(root, store = s$store)
-  expect_equal(res$status, "incomplete")
+  expect_equal(unlabel(res$status), "incomplete")
   expect_false(res$has_successful_run)
 })
 
@@ -147,8 +153,8 @@ test_that("check_project_file_status compares against the latest submitted compl
   b$completions$completion$done$completed_at <- format_utc(now - 2000)
   s <- local_store_with_runs(list(a, b), root = root)
   res <- check_project_file_status(root, store = s$store)
-  expect_identical(res$run_id, "b")
-  expect_equal(res$status, "unchanged")
+  expect_identical(unlabel(res$run_id), "b")
+  expect_equal(unlabel(res$status), "unchanged")
 })
 
 test_that("check_completion_status: a latest run without results is no_results", {
@@ -157,7 +163,7 @@ test_that("check_completion_status: a latest run without results is no_results",
   spec$completions$completion$summary <- NULL
   s <- local_store_with_runs(list(spec), root = root)
   res <- check_completion_status(root, store = s$store)
-  expect_equal(res$status, "no_results")
+  expect_equal(unlabel(res$status), "no_results")
   expect_false(res$has_successful_run)
   expect_true(res$has_run)
 })
@@ -168,7 +174,7 @@ test_that("check_completion_status and check_project_file_status include .pkx by
   project <- normalizePath(file.path(s$root, "pkx", "project.pkx"))
   res <- check_completion_status(file.path(s$root, "pkx"), store = s$store)
   expect_equal(normalizePath(res$project_file), project)
-  expect_equal(res$status, "completed")
+  expect_equal(unlabel(res$status), "completed")
   files <- check_project_file_status(file.path(s$root, "pkx"), store = s$store)
   expect_equal(nrow(files), 1L)
 })
@@ -206,14 +212,14 @@ test_that("completion and project-file checks give a row per model and tool", {
   check_mono_quiet(e, p, "bootstrap")
 
   res <- check_completion_status(dirname(p), store = e$store)
-  expect_equal(res$tool, c(NA, "bootstrap"))
+  expect_equal(unlabel(res$tool), c(NA, "bootstrap"))
   expect_equal(names(res)[1:2], c("project_file", "tool"))
-  expect_equal(res$status, c("completed", "completed"))
+  expect_equal(unlabel(res$status), c("completed", "completed"))
 
   res <- check_project_file_status(dirname(p), store = e$store)
-  expect_equal(res$tool, c(NA, "bootstrap"))
+  expect_equal(unlabel(res$tool), c(NA, "bootstrap"))
   expect_equal(names(res)[1:2], c("project_file", "tool"))
-  expect_equal(res$status, c("unchanged", "unchanged"))
+  expect_equal(unlabel(res$status), c("unchanged", "unchanged"))
 })
 
 test_that("a tool run without results does not count for the estimation row", {
@@ -224,6 +230,6 @@ test_that("a tool run without results does not count for the estimation row", {
   check_mono_quiet(e, p, "bootstrap")
 
   res <- check_completion_status(dirname(p), store = e$store)
-  expect_equal(res$tool, c(NA, "bootstrap"))
-  expect_equal(res$status, c("no_runs", "no_results"))
+  expect_equal(unlabel(res$tool), c(NA, "bootstrap"))
+  expect_equal(unlabel(res$status), c("no_runs", "no_results"))
 })

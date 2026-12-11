@@ -27,6 +27,7 @@ Invisibly, a data frame with one row per archived run and columns
 Simulx), \code{run_id}, \code{n_files} (files in the manifest), \code{n_new}
 (objects written by this call; files already in the archive are not
 counted) and \code{bytes_new} (their total size in bytes).
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Keeps an exact copy of the latest run of each model and tool (an

@@ -36,6 +36,7 @@ recorded late (NA if it was not recorded)
 \item \code{status} (character): Summary status ("completed",
 "completed_late", "incomplete", "no_results", "no_runs")
 }
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Validates that all project files in a directory have successful run records.

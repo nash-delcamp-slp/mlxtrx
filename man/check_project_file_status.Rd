@@ -37,6 +37,7 @@ estimation row and for PKanalix and Simulx projects
 \item \code{file_exists} (logical): Whether project file still exists
 \item \code{status} (character): Summary status
 }
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Detects project files that have been modified since their latest completed

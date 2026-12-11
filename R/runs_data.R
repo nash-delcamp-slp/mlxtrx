@@ -36,7 +36,9 @@
 #'   `sha256`.
 #'   When `include_summary = TRUE`, additionally contains the run statistics:
 #'   for Monolix, those of summary.txt and one `n_obs_<type>` column per
-#'   observation type; for PKanalix, `tasks` (the tasks with results, e.g.
+#'   observation type, with `eigenvalue_min`, `eigenvalue_max` and
+#'   `condition_number` (their ratio, as Monolix reports it) from the
+#'   correlation matrix of the estimates when standard errors were estimated; for PKanalix, `tasks` (the tasks with results, e.g.
 #'   `"nca,ca,be"`), `n_individuals`, the compartmental analysis criteria
 #'   `ofv` (-2LL), `aic`, `bic` and `ca_cost`, and per bioequivalence
 #'   parameter the columns `be_<parameter>_ratio`, `be_<parameter>_ci_lower`,
@@ -56,6 +58,7 @@
 #'   gives `n_obs_obsid_1`.
 #'   Timestamps are in the session time zone. Returns `NULL` invisibly, with a
 #'   message, when there are no runs.
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 runs_data <- function(
@@ -129,6 +132,7 @@ runs_data <- function(
     "fisher_matrix_estimation",
     "eigenvalue_min",
     "eigenvalue_max",
+    "condition_number",
     "ofv",
     "aic",
     "bicc",
@@ -220,7 +224,7 @@ runs_data <- function(
     dplyr::starts_with("be_")
   )
   rownames(out) <- NULL
-  out
+  label_columns(out)
 }
 
 # Observation counts as one row per run with an `n_obs_<type>` column per
@@ -312,6 +316,7 @@ latest_by <- function(df, key, time) {
 #'   `"config"`; NA for project and output rows), ordered by `run_id`,
 #'   `io_type` and `path`. Timestamps are in
 #'   the session time zone. Has no rows when none of the runs have file records.
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @export
 get_run_files <- function(run_id, store = default_store()) {
@@ -323,5 +328,5 @@ get_run_files <- function(run_id, store = default_store()) {
   files <- files[files$run_id %in% run_id, , drop = FALSE]
   files <- files[order(files$run_id, files$io_type, files$path), , drop = FALSE]
   rownames(files) <- NULL
-  files
+  label_columns(files)
 }

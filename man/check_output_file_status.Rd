@@ -33,6 +33,7 @@ recorded late
 late recording found it written long after the other outputs),
 \code{"unchanged_late"} (unchanged, recorded late) or \code{"unchanged"}
 }
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Identifies output files that have been manually changed, deleted, or updated

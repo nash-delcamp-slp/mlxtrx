@@ -50,6 +50,7 @@
 #'   Simulx), `run_id`, `n_files` (files in the manifest), `n_new`
 #'   (objects written by this call; files already in the archive are not
 #'   counted) and `bytes_new` (their total size in bytes).
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @examples
 #' \dontrun{
@@ -147,7 +148,7 @@ archive_run <- function(
     n_files[[i]] <- length(entries[[i]])
   }
 
-  invisible(data.frame(
+  invisible(label_columns(data.frame(
     project_file = status$project_file,
     tool = status$tool,
     run_id = status$run_id,
@@ -156,7 +157,7 @@ archive_run <- function(
     bytes_new = bytes_new,
     stringsAsFactors = FALSE,
     row.names = NULL
-  ))
+  )))
 }
 
 # `status` (rows of run_status() with `model`) with the estimation row of
@@ -216,6 +217,7 @@ archive_with_estimations <- function(status, store, is_done) {
 #'   `sha256` (the recorded hash) and `status`: `"ok"` (the object matches),
 #'   `"missing"` (no object) or `"mismatch"` (the object's content has a
 #'   different hash). A one-line summary is printed as a message.
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @examples
 #' \dontrun{
@@ -263,13 +265,16 @@ verify_archive <- function(store = default_store(), archive = NULL) {
     sum(status == "missing"), " missing, ",
     sum(status == "mismatch"), " mismatch"
   )
-  data.frame(
-    run_id = run_id,
-    path = path,
-    sha256 = sha256,
-    status = status,
-    stringsAsFactors = FALSE,
-    row.names = NULL
+  label_columns(
+    data.frame(
+      run_id = run_id,
+      path = path,
+      sha256 = sha256,
+      status = status,
+      stringsAsFactors = FALSE,
+      row.names = NULL
+    ),
+    overrides = c(path = "Original path", status = "Archived copy check")
   )
 }
 
@@ -450,6 +455,7 @@ archive_put <- function(path, sha256, archive) {
 #'   data file left out
 #'   `"not_restored_current_matches"`, `"not_restored_current_differs"` or
 #'   `"not_restored_current_missing"` (no file at the original path now).
+#'   Each column has a `label` attribute, shown by RStudio's `View()`.
 #'
 #' @examples
 #' \dontrun{
@@ -853,16 +859,19 @@ restore_absolute_warning <- function(chosen) {
 }
 
 restore_result <- function(files, status) {
-  data.frame(
-    group = files$group,
-    path = files$path,
-    restored_to = ifelse(
-      status %in% c("restored", "already_present"),
-      files$restored_to,
-      NA_character_
+  label_columns(
+    data.frame(
+      group = files$group,
+      path = files$path,
+      restored_to = ifelse(
+        status %in% c("restored", "already_present"),
+        files$restored_to,
+        NA_character_
+      ),
+      status = status,
+      stringsAsFactors = FALSE,
+      row.names = NULL
     ),
-    status = status,
-    stringsAsFactors = FALSE,
-    row.names = NULL
+    overrides = c(path = "Original path", status = "Restore status")
   )
 }

@@ -10,6 +10,7 @@ summary_json <- function(ofv = 100.5) {
       fisher_matrix_estimation = TRUE,
       eigenvalue_min = 0.1,
       eigenvalue_max = 9.5,
+      condition_number = 95,
       ofv = ofv,
       aic = 110.5,
       bicc = 120.5,
@@ -42,8 +43,8 @@ test_that("a missing store gives zero-row frames and creates nothing", {
     names(res$summary),
     c(
       "run_id", "tasks", "exploratory_iterations", "smoothing_iterations",
-      "fisher_matrix_estimation", "eigenvalue_min", "eigenvalue_max", "ofv",
-      "aic", "bicc", "bic", "ca_cost", "n_individuals", "n_runs", "n_doses",
+      "fisher_matrix_estimation", "eigenvalue_min", "eigenvalue_max",
+      "condition_number", "ofv", "aic", "bicc", "bic", "ca_cost", "n_individuals", "n_runs", "n_doses",
       "summary_extracted_at"
     )
   )
@@ -224,6 +225,7 @@ test_that("summary and observations come from summary.json", {
   res <- store_read(s$store)
   expect_identical(res$summary$run_id, "r1")
   expect_identical(res$summary$ofv, 100.5)
+  expect_identical(res$summary$condition_number, 95)
   expect_identical(res$summary$n_individuals, 12L)
   expect_true(res$summary$fisher_matrix_estimation)
   expect_s3_class(res$summary$summary_extracted_at, "POSIXct")

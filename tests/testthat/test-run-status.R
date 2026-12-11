@@ -4,8 +4,8 @@ test_that("never run: an unrun project file in a directory", {
   s <- local_store_with_runs(list(), root = root)
   res <- run_status(root, store = s$store)
   expect_equal(nrow(res), 1L)
-  expect_equal(res$project_file, path_key(theoph_paths(root)$project))
-  expect_equal(res$condition, "never_run")
+  expect_equal(unlabel(res$project_file), path_key(theoph_paths(root)$project))
+  expect_equal(unlabel(res$condition), "never_run")
   expect_true(is.na(res$run_id))
   expect_true(is.na(res$details))
 })
@@ -14,7 +14,7 @@ test_that("untracked results: output files without a recorded run", {
   root <- local_theoph_root()
   s <- local_store_with_runs(list(), root = root)
   res <- run_status(root, store = s$store)
-  expect_equal(res$condition, "untracked_results")
+  expect_equal(unlabel(res$condition), "untracked_results")
   expect_true(is.na(res$run_id))
   expect_match(res$details, "theoph/theoph")
   expect_match(res$details, "not produced by a recorded run")
@@ -25,10 +25,10 @@ test_that("never run: a copied project whose output folder holds another run's r
   copy <- file.path(dirname(s$project), "run2.mlxtran")
   file.copy(s$project, copy)
   res <- run_status(copy, store = s$store)
-  expect_equal(res$condition, "never_run")
+  expect_equal(unlabel(res$condition), "never_run")
   expect_true(is.na(res$run_id))
   expect_equal(
-    res$details,
+    unlabel(res$details),
     "output folder theoph/theoph holds results of theoph/theoph.mlxtran (run r1)"
   )
 })
@@ -39,14 +39,14 @@ test_that("never run: an unparseable project file is not an error", {
   s <- local_store_with_runs(list(), root = root)
   expect_no_error(res <- run_status(root, store = s$store))
   expect_no_warning(run_status(root, store = s$store))
-  expect_equal(res$condition, "never_run")
+  expect_equal(unlabel(res$condition), "never_run")
 })
 
 test_that("clean: a recorded run with nothing changed", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "clean")
-  expect_identical(res$run_id, "r1")
+  expect_equal(unlabel(res$condition), "clean")
+  expect_identical(unlabel(res$run_id), "r1")
   expect_true(is.na(res$other_conditions))
   expect_true(is.na(res$details))
   expect_s3_class(res$submitted_at, "POSIXct")
@@ -60,16 +60,16 @@ test_that("failed: latest run submit_failed or no_results", {
   spec$completions <- NULL
   s <- local_store_with_runs(list(spec), root = root)
   res <- run_status(s$root, store = s$store)
-  expect_equal(res$condition, "failed")
-  expect_equal(res$details, "submit failed")
+  expect_equal(unlabel(res$condition), "failed")
+  expect_equal(unlabel(res$details), "submit failed")
 
   root <- local_theoph_root()
   spec <- theoph_run_spec(root, "r1")
   spec$completions$completion$summary <- NULL
   s <- local_store_with_runs(list(spec), root = root)
   res <- run_status(s$root, store = s$store)
-  expect_equal(res$condition, "failed")
-  expect_equal(res$details, "no results")
+  expect_equal(unlabel(res$condition), "failed")
+  expect_equal(unlabel(res$details), "no results")
 })
 
 test_that("unfinished: the latest run decides, even over an older clean run", {
@@ -78,16 +78,16 @@ test_that("unfinished: the latest run decides, even over an older clean run", {
   spec$completions <- NULL
   s <- local_store_with_runs(list(spec), root = root)
   res <- run_status(s$root, store = s$store)
-  expect_equal(res$condition, "unfinished")
-  expect_equal(res$details, "completion not recorded")
+  expect_equal(unlabel(res$condition), "unfinished")
+  expect_equal(unlabel(res$details), "completion not recorded")
 
   root <- local_theoph_root()
   spec <- theoph_run_spec(root, "r1")
   spec$completions$completion$done <- NULL
   s <- local_store_with_runs(list(spec), root = root)
   res <- run_status(s$root, store = s$store)
-  expect_equal(res$condition, "unfinished")
-  expect_equal(res$details, "completion crashed")
+  expect_equal(unlabel(res$condition), "unfinished")
+  expect_equal(unlabel(res$details), "completion crashed")
 
   root <- local_theoph_root()
   older <- theoph_run_spec(root, "r1", submitted_at = Sys.time() - 7200)
@@ -95,16 +95,16 @@ test_that("unfinished: the latest run decides, even over an older clean run", {
   latest$completions <- NULL
   s <- local_store_with_runs(list(older, latest), root = root)
   res <- run_status(s$root, store = s$store)
-  expect_equal(res$condition, "unfinished")
-  expect_identical(res$run_id, "r2")
+  expect_equal(unlabel(res$condition), "unfinished")
+  expect_identical(unlabel(res$run_id), "r2")
   expect_true(is.na(res$completed_at))
 
   cat("x", file = theoph_paths(root)$data, append = TRUE)
   res <- run_status(s$root, store = s$store)
-  expect_equal(res$condition, "unfinished")
-  expect_equal(res$other_conditions, "inputs_changed")
+  expect_equal(unlabel(res$condition), "unfinished")
+  expect_equal(unlabel(res$other_conditions), "inputs_changed")
   expect_equal(
-    res$details,
+    unlabel(res$details),
     "completion not recorded; theoph/data/theoph.csv modified"
   )
 })
@@ -113,13 +113,13 @@ test_that("inputs changed: data file modified or missing", {
   s <- local_theoph_store(list(list(id = "r1")))
   cat("x", file = s$data, append = TRUE)
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "inputs_changed")
+  expect_equal(unlabel(res$condition), "inputs_changed")
   expect_true(is.na(res$other_conditions))
   expect_match(res$details, "theoph/data/theoph.csv modified", fixed = TRUE)
 
   unlink(s$data)
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "inputs_changed")
+  expect_equal(unlabel(res$condition), "inputs_changed")
   expect_match(res$details, "theoph/data/theoph.csv missing", fixed = TRUE)
 })
 
@@ -127,13 +127,13 @@ test_that("output edited, alone and together with changed inputs", {
   s <- local_theoph_store(list(list(id = "r1")))
   cat("x", file = s$summary, append = TRUE)
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "output_edited")
+  expect_equal(unlabel(res$condition), "output_edited")
   expect_match(res$details, "theoph/theoph/summary.txt modified", fixed = TRUE)
 
   cat("x", file = s$data, append = TRUE)
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "inputs_changed")
-  expect_equal(res$other_conditions, "output_edited")
+  expect_equal(unlabel(res$condition), "inputs_changed")
+  expect_equal(unlabel(res$other_conditions), "output_edited")
   expect_match(res$details, "theoph/data/theoph.csv modified", fixed = TRUE)
   expect_match(res$details, "theoph/theoph/summary.txt modified", fixed = TRUE)
 })
@@ -141,21 +141,24 @@ test_that("output edited, alone and together with changed inputs", {
 test_that("late: clean_late when unflagged, output_suspect when flagged", {
   s <- local_theoph_store(list(list(id = "r1", recorded_late = TRUE)))
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "clean_late")
-  expect_equal(res$details, "recorded late")
+  expect_equal(unlabel(res$condition), "clean_late")
+  expect_equal(unlabel(res$details), "recorded late")
 
   s <- local_theoph_store(list(
     list(id = "r1", recorded_late = TRUE, flag_summary = TRUE)
   ))
   res <- run_status(s$project, store = s$store)
-  expect_equal(res$condition, "output_suspect")
+  expect_equal(unlabel(res$condition), "output_suspect")
   expect_match(res$details, "theoph/theoph/summary.txt flagged late", fixed = TRUE)
 })
 
 test_that("timestamp only: a touched file with the same content is clean", {
   s <- local_theoph_store(list(list(id = "r1")))
   Sys.setFileTime(s$data, Sys.time() + 120)
-  expect_equal(run_status(s$project, store = s$store)$condition, "clean")
+  expect_equal(
+    unlabel(run_status(s$project, store = s$store)$condition),
+    "clean"
+  )
 })
 
 test_that("builtin model: a lib: model input never counts as changed", {
@@ -191,9 +194,9 @@ test_that("output file path: one row for the model that produced it", {
   s <- local_theoph_store(list(list(id = "r1")))
   res <- run_status(s$summary, store = s$store)
   expect_equal(nrow(res), 1L)
-  expect_equal(res$project_file, path_key(s$project))
-  expect_equal(res$path, path_key(s$summary))
-  expect_equal(res$condition, "clean")
+  expect_equal(unlabel(res$project_file), path_key(s$project))
+  expect_equal(unlabel(res$path), path_key(s$summary))
+  expect_equal(unlabel(res$condition), "clean")
 })
 
 test_that("untracked: an existing file the store never recorded", {
@@ -204,7 +207,7 @@ test_that("untracked: an existing file the store never recorded", {
   expect_equal(nrow(res), 1L)
   expect_true(is.na(res$project_file))
   expect_true(is.na(res$run_id))
-  expect_equal(res$condition, "untracked")
+  expect_equal(unlabel(res$condition), "untracked")
 })
 
 test_that("relative path: same rows as the absolute path", {
@@ -252,7 +255,7 @@ test_that("deleted input given as path: inputs_changed, noted missing", {
   unlink(s$data)
   res <- run_status(s$data, store = s$store)
   expect_equal(nrow(res), 1L)
-  expect_equal(res$condition, "inputs_changed")
+  expect_equal(unlabel(res$condition), "inputs_changed")
   expect_match(res$details, "theoph/data/theoph.csv missing", fixed = TRUE)
 })
 
@@ -270,14 +273,14 @@ test_that("untracked path recorded only by older runs names the newest of them",
 
   res <- run_status(old_data, store = s$store)
   expect_equal(nrow(res), 1L)
-  expect_equal(res$condition, "untracked")
+  expect_equal(unlabel(res$condition), "untracked")
   expect_true(is.na(res$project_file))
-  expect_equal(res$details, "recorded only by an older run (r2)")
+  expect_equal(unlabel(res$details), "recorded only by an older run (r2)")
 
   unlink(old_data)
   res <- run_status(old_data, store = s$store)
-  expect_equal(res$condition, "untracked")
-  expect_equal(res$details, "recorded only by an older run (r2)")
+  expect_equal(unlabel(res$condition), "untracked")
+  expect_equal(unlabel(res$details), "recorded only by an older run (r2)")
 })
 
 test_that("project files are found whatever the case of their extension", {
@@ -288,7 +291,7 @@ test_that("project files are found whatever the case of their extension", {
   status <- run_status(file.path(root, "theoph"), store = s$store)
   expect_true(path_key(upper) %in% status$project_file)
   one <- run_status(upper, store = s$store)
-  expect_equal(one$project_file, path_key(upper))
+  expect_equal(unlabel(one$project_file), path_key(upper))
   expect_false(identical(one$condition, "untracked"))
 })
 
@@ -313,20 +316,23 @@ test_that("each model and tool is judged by its own latest run", {
 
   res <- run_status(p, store = e$store)
   expect_equal(nrow(res), 3L)
-  expect_equal(res$project_file, rep(path_key(p), 3L))
-  expect_equal(res$tool, c(NA, "assessment", "bootstrap"))
-  expect_equal(res$condition, rep("clean", 3L))
+  expect_equal(unlabel(res$project_file), rep(path_key(p), 3L))
+  expect_equal(unlabel(res$tool), c(NA, "assessment", "bootstrap"))
+  expect_equal(unlabel(res$condition), rep("clean", 3L))
   runs <- store_read(e$store)$runs
-  expect_equal(res$run_id, runs$run_id[match(c(NA, "assessment", "bootstrap"), runs$tool)])
+  expect_equal(
+    unlabel(res$run_id),
+    runs$run_id[match(c(NA, "assessment", "bootstrap"), runs$tool)]
+  )
 
   in_dir <- run_status(dirname(p), store = e$store)
-  expect_equal(in_dir$project_file, rep(path_key(p), 3L))
-  expect_equal(in_dir$tool, c(NA, "assessment", "bootstrap"))
+  expect_equal(unlabel(in_dir$project_file), rep(path_key(p), 3L))
+  expect_equal(unlabel(in_dir$tool), c(NA, "assessment", "bootstrap"))
   expect_equal(in_dir$run_id, res$run_id)
 
   cat("x", file = file.path(dirname(p), "data", "theoph.csv"), append = TRUE)
   res <- run_status(p, store = e$store)
-  expect_equal(res$condition, rep("inputs_changed", 3L))
+  expect_equal(unlabel(res$condition), rep("inputs_changed", 3L))
 })
 
 test_that("a tool's output path gives that model and tool's row", {
@@ -342,9 +348,9 @@ test_that("a tool's output path gives that model and tool's row", {
     store = e$store
   )
   expect_equal(nrow(res), 1L)
-  expect_equal(res$project_file, path_key(p))
-  expect_equal(res$tool, "bootstrap")
-  expect_equal(res$condition, "clean")
+  expect_equal(unlabel(res$project_file), path_key(p))
+  expect_equal(unlabel(res$tool), "bootstrap")
+  expect_equal(unlabel(res$condition), "clean")
 })
 
 test_that("a model with only an assessment run has a never_run estimation row", {
@@ -354,8 +360,8 @@ test_that("a model with only an assessment run has a never_run estimation row", 
   mono_quiet(e, p, "assessment")
 
   res <- run_status(p, store = e$store)
-  expect_equal(res$tool, c(NA, "assessment"))
-  expect_equal(res$condition, c("never_run", "clean"))
+  expect_equal(unlabel(res$tool), c(NA, "assessment"))
+  expect_equal(unlabel(res$condition), c("never_run", "clean"))
   expect_true(is.na(res$run_id[[1]]))
 })
 
@@ -366,8 +372,8 @@ test_that("two tool runs of one model in one mono() call give two tool rows", {
   mono_quiet(e, c(p, p), c("assessment", "modelBuilding"))
 
   res <- run_status(p, store = e$store)
-  expect_equal(res$tool, c(NA, "assessment", "modelBuilding"))
-  expect_equal(res$condition, c("never_run", "clean", "clean"))
+  expect_equal(unlabel(res$tool), c(NA, "assessment", "modelBuilding"))
+  expect_equal(unlabel(res$condition), c("never_run", "clean", "clean"))
 })
 
 test_that("an old-store tool run without results does not hide the estimation run", {
@@ -381,8 +387,8 @@ test_that("an old-store tool run without results does not hide the estimation ru
   s <- local_store_with_runs(list(estimation, boot), root = root)
 
   res <- run_status(theoph_paths(root)$project, store = s$store)
-  expect_equal(res$tool, c(NA, "bootstrap"))
-  expect_equal(res$run_id, c("r1", "r2"))
-  expect_equal(res$condition, c("clean", "failed"))
-  expect_equal(res$details, c(NA, "no results"))
+  expect_equal(unlabel(res$tool), c(NA, "bootstrap"))
+  expect_equal(unlabel(res$run_id), c("r1", "r2"))
+  expect_equal(unlabel(res$condition), c("clean", "failed"))
+  expect_equal(unlabel(res$details), c(NA, "no results"))
 })

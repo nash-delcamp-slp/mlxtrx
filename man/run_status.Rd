@@ -44,6 +44,7 @@ untracked)
 \item \code{completed_at} (POSIXct): When the row's latest run completed
 (NA if not completed)
 }
+Each column has a \code{label} attribute, shown by RStudio's \code{View()}.
 }
 \description{
 Tells, for each model a path covers, whether the results on disk still
