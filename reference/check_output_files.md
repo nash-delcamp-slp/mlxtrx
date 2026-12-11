@@ -69,3 +69,6 @@ A data frame with columns:
   `"timestamp_changed"`, `"suspect"`, `"unchanged_late"` or
   `"unchanged"` (see
   [`check_output_file_status()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/check_output_file_status.md))
+
+Each column has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).

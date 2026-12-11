@@ -43,7 +43,9 @@ Invisibly, a data frame with one row per archived run and columns
 `project_file`, `tool` (`NA` for an estimation run and for PKanalix and
 Simulx), `run_id`, `n_files` (files in the manifest), `n_new` (objects
 written by this call; files already in the archive are not counted) and
-`bytes_new` (their total size in bytes).
+`bytes_new` (their total size in bytes). Each column has a `label`
+attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).
 
 ## Details
 

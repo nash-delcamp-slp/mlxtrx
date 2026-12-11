@@ -17,7 +17,7 @@ changed."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ changed."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Check archived copies against their hashes</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.3.0/R/archive.R" class="external-link"><code>R/archive.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/archive.R" class="external-link"><code>R/archive.R</code></a></small>
       <div class="d-none name"><code>verify_archive.Rd</code></div>
     </div>
 
@@ -78,7 +78,8 @@ changed.</p>
 (the run's folder name), <code>path</code> (the archived file's original path),
 <code>sha256</code> (the recorded hash) and <code>status</code>: <code>"ok"</code> (the object matches),
 <code>"missing"</code> (no object) or <code>"mismatch"</code> (the object's content has a
-different hash). A one-line summary is printed as a message.</p>
+different hash). A one-line summary is printed as a message.
+Each column has a <code>label</code> attribute, shown by RStudio's <code><a href="https://rdrr.io/r/utils/View.html" class="external-link">View()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

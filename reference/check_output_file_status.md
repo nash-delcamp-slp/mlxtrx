@@ -57,3 +57,6 @@ A data frame with columns:
   `"timestamp_changed"`, `"suspect"` (unchanged, but flagged when the
   late recording found it written long after the other outputs),
   `"unchanged_late"` (unchanged, recorded late) or `"unchanged"`
+
+Each column has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).

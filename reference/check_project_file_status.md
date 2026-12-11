@@ -67,3 +67,6 @@ A data frame with columns:
 - `file_exists` (logical): Whether project file still exists
 
 - `status` (character): Summary status
+
+Each column has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).

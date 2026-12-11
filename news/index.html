@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,9 +29,17 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.3.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="mlxtrx-031">mlxtrx 0.3.1<a class="anchor" aria-label="anchor" href="#mlxtrx-031"></a></h2>
+<ul><li>Columns of the data frames mlxtrx returns (<code><a href="../reference/runs_data.html">runs_data()</a></code>, <code><a href="../reference/run_status.html">run_status()</a></code>, the <code>check_*()</code> functions, <code><a href="../reference/get_run_files.html">get_run_files()</a></code>, <code><a href="../reference/finalize_runs.html">finalize_runs()</a></code>, <code><a href="../reference/archive_run.html">archive_run()</a></code>, <code><a href="../reference/verify_archive.html">verify_archive()</a></code> and <code><a href="../reference/restore_run.html">restore_run()</a></code>) have a <code>label</code> attribute, which RStudio’s <code><a href="https://rdrr.io/r/utils/View.html" class="external-link">View()</a></code> shows under the column name.</li>
+<li>
+<code>runs_data(include_summary = TRUE)</code> gains <code>condition_number</code>, the ratio of the largest to the smallest eigenvalue of the correlation matrix of the estimates, as Monolix reports it in <code>summary.txt</code>.</li>
+<li>
+<code>eigenvalue_max</code> is the largest eigenvalue. It was the condition number whenever the smallest eigenvalue was below 1, because the three numbers on Monolix’s eigenvalue line were read as a list rather than by position. Runs recorded before this version keep the values stored when they were recorded, and have no <code>condition_number</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="mlxtrx-030">mlxtrx 0.3.0<a class="anchor" aria-label="anchor" href="#mlxtrx-030"></a></h2>
 <div class="section level3">

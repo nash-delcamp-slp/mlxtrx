@@ -68,17 +68,19 @@ results). When `include_files = TRUE`, additionally contains one row per
 input and output file with `io_type`, `file_name`, `file_path`,
 `file_timestamp` and `sha256`. When `include_summary = TRUE`,
 additionally contains the run statistics: for Monolix, those of
-summary.txt and one `n_obs_<type>` column per observation type; for
-PKanalix, `tasks` (the tasks with results, e.g. `"nca,ca,be"`),
-`n_individuals`, the compartmental analysis criteria `ofv` (-2LL),
-`aic`, `bic` and `ca_cost`, and per bioequivalence parameter the columns
-`be_<parameter>_ratio`, `be_<parameter>_ci_lower`,
-`be_<parameter>_ci_upper` and `be_<parameter>_bioequivalent` (logical).
-A run with more than one formulation gets
-`be_<formulation>_<parameter>_...` columns. For Simulx, `tasks`
-(`"simulation"`, `"simulation,endpoint"`). For Monolix tool runs (`tool`
-is `"assessment"`, `"bootstrap"` or `"modelBuilding"`), `n_runs` is the
-number of runs inside the tool run (assessment runs, bootstrap
+summary.txt and one `n_obs_<type>` column per observation type, with
+`eigenvalue_min`, `eigenvalue_max` and `condition_number` (their ratio,
+as Monolix reports it) from the correlation matrix of the estimates when
+standard errors were estimated; for PKanalix, `tasks` (the tasks with
+results, e.g. `"nca,ca,be"`), `n_individuals`, the compartmental
+analysis criteria `ofv` (-2LL), `aic`, `bic` and `ca_cost`, and per
+bioequivalence parameter the columns `be_<parameter>_ratio`,
+`be_<parameter>_ci_lower`, `be_<parameter>_ci_upper` and
+`be_<parameter>_bioequivalent` (logical). A run with more than one
+formulation gets `be_<formulation>_<parameter>_...` columns. For Simulx,
+`tasks` (`"simulation"`, `"simulation,endpoint"`). For Monolix tool runs
+(`tool` is `"assessment"`, `"bootstrap"` or `"modelBuilding"`), `n_runs`
+is the number of runs inside the tool run (assessment runs, bootstrap
 replicates, model-building candidates), and for model building `ofv`
 (-2LL) and `bicc` are those of the candidate with the lowest BICc (`NA`
 when Monolix reports no finite BICc, e.g. `nan` for some categorical and
@@ -87,4 +89,5 @@ other tools. Columns of the other tools are `NA`. Characters in
 `<type>`, `<parameter>` and `<formulation>` other than letters, digits
 and `_` are replaced by `_`, so `"obsid 1"` gives `n_obs_obsid_1`.
 Timestamps are in the session time zone. Returns `NULL` invisibly, with
-a message, when there are no runs.
+a message, when there are no runs. Each column has a `label` attribute,
+shown by RStudio's [`View()`](https://rdrr.io/r/utils/View.html).

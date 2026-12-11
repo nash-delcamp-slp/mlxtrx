@@ -57,7 +57,8 @@ path), `restored_to` (its path under `to`; `NA` for a file left out) and
 had the archived content and was not copied), or for a model or data
 file left out `"not_restored_current_matches"`,
 `"not_restored_current_differs"` or `"not_restored_current_missing"` (no
-file at the original path now).
+file at the original path now). Each column has a `label` attribute,
+shown by RStudio's [`View()`](https://rdrr.io/r/utils/View.html).
 
 ## Details
 

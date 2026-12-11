@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -122,12 +122,12 @@
 <div class="section level2">
 <h2 id="results-table">Results table<a class="anchor" aria-label="anchor" href="#results-table"></a>
 </h2>
-<p><code><a href="reference/runs_data.html">runs_data()</a></code> returns every recorded run as one data frame, newest first: project, data and model files, settings, command, software version, user, times and state. Sort, filter or export it like any data frame.</p>
+<p><code><a href="reference/runs_data.html">runs_data()</a></code> returns every recorded run as one data frame, newest first: project, data and model files, settings, command, software version, user, times and state. Sort, filter or export it like any data frame. Every column has a label, which RStudio’s <code><a href="https://rdrr.io/r/utils/View.html" class="external-link">View()</a></code> shows under the column name.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">runs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/runs_data.html">runs_data</a></span><span class="op">(</span>include_summary <span class="op">=</span> <span class="cn">TRUE</span>, latest_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">runs</span>, <span class="st">"runs.csv"</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/get_run_files.html">get_run_files</a></span><span class="op">(</span><span class="va">runs</span><span class="op">$</span><span class="va">run_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p>Statistics include, for Monolix, the values from <code>summary.txt</code> and observation counts; for PKanalix, the tasks run, the number of individuals, the compartmental analysis criteria and the bioequivalence ratios; for Simulx, the tasks run. <code><a href="reference/get_run_files.html">get_run_files()</a></code> lists every input and output file of a run with its SHA-256 hash. <code><a href="reference/source_note.html">source_note()</a></code> turns the plot or table data files behind a figure or table into a one-line footnote naming their runs, for TFL footnotes.</p>
+<p>Statistics include, for Monolix, the values from <code>summary.txt</code> (among them the condition number of the correlation matrix of the estimates) and observation counts; for PKanalix, the tasks run, the number of individuals, the compartmental analysis criteria and the bioequivalence ratios; for Simulx, the tasks run. <code><a href="reference/get_run_files.html">get_run_files()</a></code> lists every input and output file of a run with its SHA-256 hash. <code><a href="reference/source_note.html">source_note()</a></code> turns the plot or table data files behind a figure or table into a one-line footnote naming their runs, for TFL footnotes.</p>
 </div>
 <div class="section level2">
 <h2 id="when-a-session-dies">When a session dies<a class="anchor" aria-label="anchor" href="#when-a-session-dies"></a>

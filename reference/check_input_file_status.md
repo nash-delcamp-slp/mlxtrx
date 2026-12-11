@@ -54,3 +54,6 @@ A data frame with columns:
   late (NA if it was not recorded)
 
 - `status` (character): Summary status
+
+Each column has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).

@@ -160,7 +160,10 @@ or
 [`runs_data()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/runs_data.md)
 returns every recorded run as one data frame, newest first: project,
 data and model files, settings, command, software version, user, times
-and state. Sort, filter or export it like any data frame.
+and state. Sort, filter or export it like any data frame. Every column
+has a label, which RStudio’s
+[`View()`](https://rdrr.io/r/utils/View.html) shows under the column
+name.
 
 ``` r
 
@@ -169,8 +172,9 @@ write.csv(runs, "runs.csv", row.names = FALSE)
 get_run_files(runs$run_id[1])
 ```
 
-Statistics include, for Monolix, the values from `summary.txt` and
-observation counts; for PKanalix, the tasks run, the number of
+Statistics include, for Monolix, the values from `summary.txt` (among
+them the condition number of the correlation matrix of the estimates)
+and observation counts; for PKanalix, the tasks run, the number of
 individuals, the compartmental analysis criteria and the bioequivalence
 ratios; for Simulx, the tasks run.
 [`get_run_files()`](https://nash-delcamp-slp.github.io/mlxtrx/reference/get_run_files.md)

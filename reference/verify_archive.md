@@ -34,7 +34,9 @@ A data frame with one row per manifest entry and columns `run_id` (the
 run's folder name), `path` (the archived file's original path), `sha256`
 (the recorded hash) and `status`: `"ok"` (the object matches),
 `"missing"` (no object) or `"mismatch"` (the object's content has a
-different hash). A one-line summary is printed as a message.
+different hash). A one-line summary is printed as a message. Each column
+has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).
 
 ## Details
 

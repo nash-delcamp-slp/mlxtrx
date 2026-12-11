@@ -61,3 +61,6 @@ A data frame with columns:
 
 - `status` (character): Summary status ("completed", "completed_late",
   "incomplete", "no_results", "no_runs")
+
+Each column has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).

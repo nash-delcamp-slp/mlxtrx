@@ -11,7 +11,7 @@ data."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">mlxtrx</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@ data."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Extract data about executed Monolix runs</h1>
-      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/v0.3.0/R/runs_data.R" class="external-link"><code>R/runs_data.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/nash-delcamp-slp/mlxtrx/blob/main/R/runs_data.R" class="external-link"><code>R/runs_data.R</code></a></small>
       <div class="d-none name"><code>runs_data.Rd</code></div>
     </div>
 
@@ -106,7 +106,9 @@ output file with <code>io_type</code>, <code>file_name</code>, <code>file_path</
 <code>sha256</code>.
 When <code>include_summary = TRUE</code>, additionally contains the run statistics:
 for Monolix, those of summary.txt and one <code>n_obs_&lt;type&gt;</code> column per
-observation type; for PKanalix, <code>tasks</code> (the tasks with results, e.g.
+observation type, with <code>eigenvalue_min</code>, <code>eigenvalue_max</code> and
+<code>condition_number</code> (their ratio, as Monolix reports it) from the
+correlation matrix of the estimates when standard errors were estimated; for PKanalix, <code>tasks</code> (the tasks with results, e.g.
 <code>"nca,ca,be"</code>), <code>n_individuals</code>, the compartmental analysis criteria
 <code>ofv</code> (-2LL), <code>aic</code>, <code>bic</code> and <code>ca_cost</code>, and per bioequivalence
 parameter the columns <code>be_&lt;parameter&gt;_ratio</code>, <code>be_&lt;parameter&gt;_ci_lower</code>,
@@ -125,7 +127,8 @@ are <code>NA</code>. Characters in <code>&lt;type&gt;</code>, <code>&lt;paramete
 other than letters, digits and <code>_</code> are replaced by <code>_</code>, so <code>"obsid 1"</code>
 gives <code>n_obs_obsid_1</code>.
 Timestamps are in the session time zone. Returns <code>NULL</code> invisibly, with a
-message, when there are no runs.</p>
+message, when there are no runs.
+Each column has a <code>label</code> attribute, shown by RStudio's <code><a href="https://rdrr.io/r/utils/View.html" class="external-link">View()</a></code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

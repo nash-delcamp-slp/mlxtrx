@@ -71,6 +71,9 @@ estimation row before the tool rows. Columns:
 - `completed_at` (POSIXct): When the row's latest run completed (NA if
   not completed)
 
+Each column has a `label` attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).
+
 ## Details
 
 What `path` covers:

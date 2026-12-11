@@ -42,7 +42,9 @@ A data frame with columns `run_id` and `action`, one row per run that
 was considered. `action` is `"recorded_late"`, `"still_queued"`,
 `"no_summary_yet"`, `"claimed_elsewhere"`, `"completion_crashed"`,
 `"other_user"` or `"skipped_submit_failed"` (only for runs named in
-`run_id`). Recorded runs are not listed.
+`run_id`). Recorded runs are not listed. Each column has a `label`
+attribute, shown by RStudio's
+[`View()`](https://rdrr.io/r/utils/View.html).
 
 ## Details
 
