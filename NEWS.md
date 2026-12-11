@@ -1,4 +1,4 @@
-# mlxtrx (development version)
+# mlxtrx 0.3.0
 
 ## Tool runs
 
