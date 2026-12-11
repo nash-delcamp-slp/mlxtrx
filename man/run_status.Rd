@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_status.R
 \name{run_status}
 \alias{run_status}
-\title{Report one condition per model}
+\title{Report one condition per model and tool}
 \usage{
 run_status(path = ".", store = default_store())
 }
@@ -14,13 +14,17 @@ paths resolve against the working directory. Defaults to \code{"."}.}
 Defaults to \code{default_store()}. Nothing is written to it, nor anywhere else.}
 }
 \value{
-A data frame with one row per path and model (duplicates removed),
-with columns:
+A data frame with one row per path, model and tool (duplicates
+removed), in the order of \code{path}; within a path, by project file, with
+the estimation row before the tool rows. Columns:
 \itemize{
 \item \code{path} (character): The path given, absolute and normalised
 \item \code{project_file} (character): Full path to the model's project file
 (NA when untracked)
-\item \code{run_id} (character): The model's latest run (NA if none)
+\item \code{tool} (character): The Monolix tool of the row's runs
+(\code{"assessment"}, \code{"bootstrap"} or \code{"modelBuilding"}); NA for the
+estimation row, for PKanalix and Simulx models, and when untracked
+\item \code{run_id} (character): The row's latest run (NA if none)
 \item \code{condition} (character): The most serious condition that applies
 \item \code{other_conditions} (character): The other conditions that apply,
 comma-separated, most serious first (NA if none)
@@ -42,26 +46,28 @@ not completed)
 }
 \description{
 Tells, for each model a path covers, whether the results on disk still
-match the files that produced them. Each model is judged by its latest run
-(the run with the latest \code{submitted_at} for that project file, whatever its
-state), the same rule as \code{\link[=check_completion_status]{check_completion_status()}}. Only file content
+match the files that produced them. Each model has an estimation row
+(\code{tool} NA) plus one row per Monolix tool (\code{mono(tool = )}) it has run, and
+each row is judged by its own latest run: the run of that project file and
+tool with the latest \code{submitted_at}, whatever its state. Only file content
 (SHA-256) counts: a changed timestamp with the same content is not a change.
 }
 \details{
 What \code{path} covers:
 \itemize{
 \item a directory: every \code{.mlxtran}, \code{.pkx} and \code{.smlx} file under it,
-recursively, one row each (as in \code{\link[=check_completion_status]{check_completion_status()}});
-\item a project file: one row;
+recursively (as in \code{\link[=check_completion_status]{check_completion_status()}}), with every row of
+each model;
+\item a project file: every row of that model;
 \item a file recorded as an input or output of the latest run of some
-models: one row per such model;
+models and tools: one row per such model and tool;
 \item any other existing file: one row with condition \code{"untracked"}.
 }
 A path that does not exist and is not recorded in the store is an error.
 
 Conditions, most serious first:
 \enumerate{
-\item \code{"never_run"}: no run of the model is recorded.
+\item \code{"never_run"}: no estimation run of the model is recorded.
 \item \code{"untracked_results"}: results exist in the model's output folder
 but no recorded run produced them, e.g. a run from the GUI or
 lixoftConnectors.

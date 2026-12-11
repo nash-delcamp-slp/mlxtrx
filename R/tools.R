@@ -67,7 +67,30 @@ validate_tool <- function(tool, path) {
 # Identifies a model and tool together; an `NA` tool is an estimation run.
 #' @noRd
 model_tool_key <- function(project_file, tool) {
-  paste0(project_file, "\u001f", ifelse(is.na(tool), "", tool))
+  paste(project_file, ifelse(is.na(tool), "", tool), sep = "\u001f")
+}
+
+# Rows (project_file, tool) of the models in `project_files`: an estimation
+# row (`tool = NA`) for each, plus one row per tool among `runs` (with
+# `project_path` and `tool`) of that project file. Ordered by project file,
+# then the estimation row, then tool alphabetically.
+#' @noRd
+model_rows <- function(project_files, runs) {
+  project_files <- unique(project_files)
+  keys <- path_key(runs$project_path)
+  tools <- lapply(project_files, function(pf) {
+    hit <- !is.na(keys) & keys == pf & !is.na(runs$tool)
+    c(NA_character_, sort(unique(runs$tool[hit])))
+  })
+  rows <- data.frame(
+    project_file = rep(project_files, lengths(tools)),
+    tool = as.character(unlist(tools)),
+    stringsAsFactors = FALSE
+  )
+  ord <- order(rows$project_file, !is.na(rows$tool), rows$tool)
+  rows <- rows[ord, , drop = FALSE]
+  row.names(rows) <- NULL
+  rows
 }
 
 # TRUE for the projects Monolix writes for each run of the assessment and

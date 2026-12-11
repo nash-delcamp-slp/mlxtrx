@@ -1,25 +1,27 @@
-#' Report one condition per model
+#' Report one condition per model and tool
 #'
 #' Tells, for each model a path covers, whether the results on disk still
-#' match the files that produced them. Each model is judged by its latest run
-#' (the run with the latest `submitted_at` for that project file, whatever its
-#' state), the same rule as [check_completion_status()]. Only file content
+#' match the files that produced them. Each model has an estimation row
+#' (`tool` NA) plus one row per Monolix tool (`mono(tool = )`) it has run, and
+#' each row is judged by its own latest run: the run of that project file and
+#' tool with the latest `submitted_at`, whatever its state. Only file content
 #' (SHA-256) counts: a changed timestamp with the same content is not a change.
 #'
 #' What `path` covers:
 #' \itemize{
 #'   \item a directory: every `.mlxtran`, `.pkx` and `.smlx` file under it,
-#'     recursively, one row each (as in [check_completion_status()]);
-#'   \item a project file: one row;
+#'     recursively (as in [check_completion_status()]), with every row of
+#'     each model;
+#'   \item a project file: every row of that model;
 #'   \item a file recorded as an input or output of the latest run of some
-#'     models: one row per such model;
+#'     models and tools: one row per such model and tool;
 #'   \item any other existing file: one row with condition `"untracked"`.
 #' }
 #' A path that does not exist and is not recorded in the store is an error.
 #'
 #' Conditions, most serious first:
 #' \enumerate{
-#'   \item `"never_run"`: no run of the model is recorded.
+#'   \item `"never_run"`: no estimation run of the model is recorded.
 #'   \item `"untracked_results"`: results exist in the model's output folder
 #'     but no recorded run produced them, e.g. a run from the GUI or
 #'     lixoftConnectors.
@@ -46,13 +48,17 @@
 #' @param store Character scalar. The run store directory (see [default_store()]).
 #'   Defaults to `default_store()`. Nothing is written to it, nor anywhere else.
 #'
-#' @return A data frame with one row per path and model (duplicates removed),
-#'   with columns:
+#' @return A data frame with one row per path, model and tool (duplicates
+#'   removed), in the order of `path`; within a path, by project file, with
+#'   the estimation row before the tool rows. Columns:
 #'   \itemize{
 #'     \item `path` (character): The path given, absolute and normalised
 #'     \item `project_file` (character): Full path to the model's project file
 #'       (NA when untracked)
-#'     \item `run_id` (character): The model's latest run (NA if none)
+#'     \item `tool` (character): The Monolix tool of the row's runs
+#'       (`"assessment"`, `"bootstrap"` or `"modelBuilding"`); NA for the
+#'       estimation row, for PKanalix and Simulx models, and when untracked
+#'     \item `run_id` (character): The row's latest run (NA if none)
 #'     \item `condition` (character): The most serious condition that applies
 #'     \item `other_conditions` (character): The other conditions that apply,
 #'       comma-separated, most serious first (NA if none)
@@ -82,29 +88,36 @@ run_status <- function(path = ".", store = default_store()) {
   data <- store_read(store)
   runs <- data$runs
   runs$project_file <- path_key(runs$project_path)
-  latest <- latest_by(runs, runs$project_file, runs$submitted_at)
+  runs$key <- model_tool_key(runs$project_file, runs$tool)
+  latest <- latest_by(runs, runs$key, runs$submitted_at)
 
   files <- data$files[data$files$run_id %in% latest$run_id, , drop = FALSE]
   files$key <- path_key(files$path)
   files$project_file <- latest$project_file[match(files$run_id, latest$run_id)]
+  files$tool <- latest$tool[match(files$run_id, latest$run_id)]
   known <- data$files
   known$key <- path_key(known$path)
   known$submitted_at <- runs$submitted_at[match(known$run_id, runs$run_id)]
 
   targets <- lapply(status_path_key(path), function(p) {
-    status_targets(p, files, known)
+    status_targets(p, files, known, runs)
   })
   targets <- do.call(rbind, c(
     list(data.frame(
       path = character(),
       project_file = character(),
+      tool = character(),
       note = character()
     )),
     targets
   ))
-  targets <- targets[!duplicated(targets[c("path", "project_file")]), , drop = FALSE]
+  targets <- targets[
+    !duplicated(targets[c("path", "project_file", "tool")]), ,
+    drop = FALSE
+  ]
 
-  idx <- match(targets$project_file, latest$project_file, incomparables = NA)
+  idx <- match(model_tool_key(targets$project_file, targets$tool), latest$key)
+  idx[is.na(targets$project_file)] <- NA_integer_
   root <- path_key(fs::path_abs(store_root_dir(store)))
   sha_cache <- new.env(parent = emptyenv())
   judged <- lapply(seq_len(nrow(targets)), function(i) {
@@ -131,6 +144,7 @@ run_status <- function(path = ".", store = default_store()) {
   data.frame(
     path = targets$path,
     project_file = targets$project_file,
+    tool = targets$tool,
     run_id = latest$run_id[idx],
     condition = condition,
     other_conditions = vapply(conditions, function(x) {
@@ -151,33 +165,41 @@ status_path_key <- function(path) {
   path_key(as.character(fs::path_norm(fs::path_abs(path))))
 }
 
-# Rows (path, project_file, note) one path covers. `files` holds the file
-# records of each model's latest run with `key` and `project_file`; `known`
-# holds every file record in the store with `key` and its run's
-# `submitted_at`. An untracked path that older runs recorded gets a note
-# naming the most recent of them.
-status_targets <- function(p, files, known) {
+# Rows (path, project_file, tool, note) one path covers. `files` holds the
+# file records of each model and tool's latest run with `key`, `project_file`
+# and `tool`; `known` holds every file record in the store with `key` and its
+# run's `submitted_at`; `runs` holds every run with `project_path` and `tool`.
+# A directory or project file covers every row of each model (see
+# model_rows()); a recorded file covers each model and tool whose latest run
+# recorded it. An untracked path that older runs recorded gets a note naming
+# the most recent of them.
+status_targets <- function(p, files, known, runs) {
   ext <- c("mlxtran", "pkx", "smlx")
-  rows <- function(project_file, note = NA_character_) {
+  rows <- function(models, note = NA_character_) {
     data.frame(
-      path = rep(p, length(project_file)),
-      project_file = project_file,
-      note = rep(note, length(project_file)),
+      path = rep(p, nrow(models)),
+      project_file = models$project_file,
+      tool = models$tool,
+      note = rep(note, nrow(models)),
       stringsAsFactors = FALSE
     )
   }
   if (dir.exists(p)) {
-    return(rows(find_project_files(p, ext)))
+    return(rows(model_rows(find_project_files(p, ext), runs)))
   }
   if (!file.exists(p) && !p %in% known$key) {
     stop("Path not found: ", p, call. = FALSE)
   }
   if (grepl(paste0("\\.", ext, "$", collapse = "|"), p, ignore.case = TRUE)) {
-    return(rows(p))
+    return(rows(model_rows(p, runs)))
   }
   hits <- files$io_type %in% c("input", "output") & files$key == p
-  models <- sort(unique(files$project_file[hits]))
-  if (length(models) == 0L) {
+  models <- unique(files[hits, c("project_file", "tool"), drop = FALSE])
+  models <- models[
+    order(models$project_file, !is.na(models$tool), models$tool), ,
+    drop = FALSE
+  ]
+  if (nrow(models) == 0L) {
     older <- known[known$key == p, , drop = FALSE]
     note <- if (nrow(older) > 0L) {
       newest <- older$run_id[order(older$submitted_at, decreasing = TRUE)][[1]]
@@ -185,7 +207,12 @@ status_targets <- function(p, files, known) {
     } else {
       NA_character_
     }
-    return(rows(NA_character_, note))
+    untracked <- data.frame(
+      project_file = NA_character_,
+      tool = NA_character_,
+      stringsAsFactors = FALSE
+    )
+    return(rows(untracked, note))
   }
   rows(models)
 }

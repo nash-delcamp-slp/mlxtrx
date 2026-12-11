@@ -121,3 +121,26 @@ test_that("parse_tool_results() is NULL without the results file", {
   expect_null(parse_tool_results("assessment", withr::local_tempdir()))
   expect_null(parse_tool_results("modelBuilding", withr::local_tempdir()))
 })
+
+test_that("model_rows() gives an estimation row plus one row per tool run", {
+  runs <- data.frame(
+    project_path = c("/m/b.mlxtran", "/m/a.mlxtran", "/m/a.mlxtran", "/m/a.mlxtran"),
+    tool = c("bootstrap", "modelBuilding", NA, "assessment"),
+    stringsAsFactors = FALSE
+  )
+  rows <- model_rows(path_key(c("/m/b.mlxtran", "/m/a.mlxtran", "/m/c.mlxtran")), runs)
+  expect_equal(
+    rows$project_file,
+    path_key(c(rep("/m/a.mlxtran", 3), rep("/m/b.mlxtran", 2), "/m/c.mlxtran"))
+  )
+  expect_equal(
+    rows$tool,
+    c(NA, "assessment", "modelBuilding", NA, "bootstrap", NA)
+  )
+  expect_equal(nrow(model_rows(character(), runs)), 0L)
+  expect_named(model_rows(character(), runs), c("project_file", "tool"))
+})
+
+test_that("model_tool_key() of no models is empty", {
+  expect_identical(model_tool_key(character(), character()), character())
+})
