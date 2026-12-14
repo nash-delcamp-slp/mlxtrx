@@ -54,8 +54,11 @@ estimation row before the tool rows. Columns:
 - `details` (character): Short notes behind the conditions, separated by
   `"; "`. A failed or unfinished run's state comes first
   (`"submit failed"`, `"no results"`, `"completion not recorded"` or
-  `"completion crashed"`), then the files, named relative to the folder
-  that holds the store where possible, e.g.
+  `"completion crashed"`). For a grid run without results, the last line
+  of the job's stderr file (`<project file>.e<job_id>`, next to the
+  project file) that is not a warning follows, e.g.
+  `"job stderr (run1.mlxtran.e123): FATAL: ..."`. Then come the files,
+  named relative to the folder that holds the store where possible, e.g.
   `"data/pk.csv modified; run1/summary.txt missing"`; `"recorded late"`
   for `"clean_late"`; for an untracked path that only older runs
   recorded, `"recorded only by an older run (<run_id>)"` naming the most
