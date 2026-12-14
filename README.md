@@ -76,7 +76,10 @@ that no recorded run produced, e.g. from the GUI or lixoftConnectors),
 `failed`, `unfinished`, `inputs_changed`, `output_edited`, `output_suspect`,
 `clean_late`, `clean`. A file that no run recorded is
 `untracked`. Pass a folder, a project file, or any input or output file.
-`print_report_summary()` prints the same result as a report.
+`print_report_summary()` prints the same result as a report. For a grid run
+that ended without results, `details` adds the last error line of the job's
+stderr file (`<project file>.e<job_id>`), e.g. a node that could not start
+Monolix.
 
 The `check_*()` functions answer narrower questions about project, input and
 output files.

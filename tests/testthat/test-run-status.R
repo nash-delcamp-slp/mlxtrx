@@ -72,6 +72,58 @@ test_that("failed: latest run submit_failed or no_results", {
   expect_equal(unlabel(res$details), "no results")
 })
 
+# A theoph store whose run "r1" (grid job 123456) ended without results.
+local_no_results_store <- function(.env = parent.frame()) {
+  root <- local_theoph_root(.env = .env)
+  spec <- theoph_run_spec(root, "r1")
+  spec$completions$completion$summary <- NULL
+  local_store_with_runs(list(spec), root = root, .env = .env)
+}
+
+test_that("failed: a grid run without results shows the job's stderr", {
+  s <- local_no_results_store()
+  project <- theoph_paths(s$root)$project
+  writeLines(
+    c(
+      "/bin/bash: warning: setlocale: LC_ALL: cannot change locale (en_US.UTF-8)",
+      "FATAL:   While checking container encryption: could not open image /x.sif",
+      ""
+    ),
+    paste0(project, ".e123456")
+  )
+  res <- run_status(s$root, store = s$store)
+  expect_equal(unlabel(res$condition), "failed")
+  expect_equal(
+    unlabel(res$details),
+    paste0(
+      "no results; job stderr (theoph/theoph.mlxtran.e123456): ",
+      "FATAL: While checking container encryption: could not open image /x.sif"
+    )
+  )
+})
+
+test_that("failed: a stderr file with only warnings or no file adds nothing", {
+  s <- local_no_results_store()
+  project <- theoph_paths(s$root)$project
+  res <- run_status(s$root, store = s$store)
+  expect_equal(unlabel(res$details), "no results")
+
+  writeLines(
+    "/bin/bash: warning: setlocale: LC_ALL: cannot change locale (en_US.UTF-8)",
+    paste0(project, ".e123456")
+  )
+  res <- run_status(s$root, store = s$store)
+  expect_equal(unlabel(res$details), "no results")
+})
+
+test_that("failed: another job's stderr file is not read", {
+  s <- local_no_results_store()
+  project <- theoph_paths(s$root)$project
+  writeLines("FATAL: an older job", paste0(project, ".e999"))
+  res <- run_status(s$root, store = s$store)
+  expect_equal(unlabel(res$details), "no results")
+})
+
 test_that("unfinished: the latest run decides, even over an older clean run", {
   root <- local_theoph_root()
   spec <- theoph_run_spec(root, "r1")
